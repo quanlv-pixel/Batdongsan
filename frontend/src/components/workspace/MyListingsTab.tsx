@@ -265,9 +265,25 @@ export function MyListingsTab({ userRole, locale: propLocale }: MyListingsTabPro
                 className="bg-white rounded-xl border border-slate-200 p-4 sm:p-5 shadow-2xs hover:border-slate-300 transition-all space-y-3"
                 data-testid={`my-listing-card-${item.id}`}
               >
-                {/* Top Row: Title, Badges & Price */}
+                {/* Top Row: Thumbnail, Title, Badges & Price */}
                 <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
-                  <div className="space-y-1.5 flex-1">
+                  <div className="flex items-start gap-3.5 flex-1 min-w-0">
+                    {item.images && item.images.length > 0 && (
+                      <div className="relative w-20 h-16 sm:w-24 sm:h-20 rounded-lg overflow-hidden border border-slate-200 bg-slate-100 shrink-0">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={item.images[0].url}
+                          alt={item.title}
+                          className="w-full h-full object-cover"
+                        />
+                        {item.images.length > 1 && (
+                          <span className="absolute bottom-1 right-1 px-1.5 py-0.5 rounded bg-slate-900/75 text-white text-[10px] font-semibold">
+                            +{item.images.length - 1}
+                          </span>
+                        )}
+                      </div>
+                    )}
+                    <div className="space-y-1.5 flex-1 min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
                       {getStatusBadge(item.status)}
                       <span className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
@@ -293,6 +309,7 @@ export function MyListingsTab({ userRole, locale: propLocale }: MyListingsTabPro
                           .join(', ')}
                       </span>
                     </p>
+                    </div>
                   </div>
 
                   {/* Price & Area Summary */}

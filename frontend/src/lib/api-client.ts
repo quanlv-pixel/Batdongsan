@@ -202,6 +202,37 @@ class ApiClient {
     });
   }
 
+  public async uploadListingImages(
+    files: File[],
+  ): Promise<{
+    files: Array<{
+      url: string;
+      name: string;
+      size: number;
+      mimeType: string;
+    }>;
+  }> {
+    const formData = new FormData();
+    for (const file of files) {
+      formData.append('files', file);
+    }
+    return this.request<{
+      files: Array<{
+        url: string;
+        name: string;
+        size: number;
+        mimeType: string;
+      }>;
+    }>(
+      '/api/uploads',
+      {
+        method: 'POST',
+        body: formData,
+      },
+      60000,
+    );
+  }
+
   public async submitListing(
     id: string,
   ): Promise<{ id: string; status: string; message: string }> {

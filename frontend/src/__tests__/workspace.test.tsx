@@ -8,6 +8,7 @@ import { MlsTab } from '@/components/workspace/MlsTab';
 import { AssignedLeadsTab } from '@/components/workspace/AssignedLeadsTab';
 import { MyListingsTab } from '@/components/workspace/MyListingsTab';
 import { InquiriesTab } from '@/components/workspace/InquiriesTab';
+import { CreateListingModal } from '@/components/workspace/CreateListingModal';
 import { apiClient } from '@/lib/api-client';
 import { User } from '@/types';
 import {
@@ -527,6 +528,90 @@ describe('PHASE 2E-3 — Owner & Agent Workspaces Component Tests', () => {
 
       expect(screen.getByText('Nhà phố Đống Đa')).toBeDefined();
       expect(screen.getByText('Mới tạo / Chờ xử lý')).toBeDefined();
+    });
+  });
+
+  describe('7. CreateListingModal Multi-Photo Device Upload', () => {
+    it('uploads photos from device picker, supports cover selection & removal, and submits uploaded URLs', async () => {
+      const uploadSpy = vi.spyOn(apiClient, 'uploadListingImages').mockResolvedValueOnce({
+        files: [
+          { url: '/api/uploads/pic-1.jpg', name: 'pic-1.jpg', size: 1200, mimeType: 'image/jpeg' },
+          { url: '/api/uploads/pic-2.jpg', name: 'pic-2.jpg', size: 1500, mimeType: 'image/jpeg' },
+        ],
+      });
+      const createSpy = vi.spyOn(apiClient, 'createListing').mockResolvedValueOnce({
+        id: 'lst_uploaded_01',
+        title: 'Nhà phố Quận 1 có ảnh thật',
+        description: 'Mô tả chi tiết bất động sản đầy đủ tiện ích xung quanh',
+        propertyType: 'APARTMENT',
+        transactionType: 'FOR_SALE',
+        priceVnd: '5000000000',
+        rentalPeriod: null,
+        areaSqm: 85,
+        province: 'TP. Hồ Chí Minh',
+        district: 'Quận 1',
+        ward: 'Phường Bến Nghé',
+        streetAddress: null,
+        latitude: null,
+        longitude: null,
+        status: 'DRAFT',
+        createdAt: '2026-11-30T10:00:00.000Z',
+        updatedAt: '2026-11-30T10:00:00.000Z',
+        images: [
+          { id: 'img_1', url: '/api/uploads/pic-2.jpg', order: 0 },
+          { id: 'img_2', url: '/api/uploads/pic-1.jpg', order: 1 },
+        ],
+      });
+
+      const onClose = vi.fn();
+      const onSuccess = vi.fn();
+
+      render(
+        <AppLocaleProvider locale="vi">
+          <CreateListingModal isOpen={true} onClose={onClose} onSuccess={onSuccess} />
+        </AppLocaleProvider>,
+      );
+
+      // Upload 2 photos via file input (Desktop Documents / Mobile Gallery)
+      const fileInput = screen.getByTestId('listing-image-file-input') as HTMLInputElement;
+      const file1 = new File(['dummy1'], 'pic-1.jpg', { type: 'image/jpeg' });
+      const file2 = new File(['dummy2'], 'pic-2.jpg', { type: 'image/jpeg' });
+
+      fireEvent.change(fileInput, { target: { files: [file1, file2] } });
+
+      await waitFor(() => {
+        expect(uploadSpy).toHaveBeenCalledTimes(1);
+        expect(screen.getByTestId('listing-images-counter').textContent).toBe('2 / 12');
+      });
+
+      // Promote 2nd photo to be the cover photo
+      fireEvent.click(screen.getByTestId('set-cover-btn-1'));
+
+      // Fill required listing fields and submit
+      fireEvent.change(screen.getByTestId('create-listing-title-input'), {
+        target: { value: 'Nhà phố Quận 1 có ảnh thật' },
+      });
+      fireEvent.change(screen.getByTestId('create-listing-price-input'), {
+        target: { value: '5000000000' },
+      });
+      fireEvent.change(screen.getByTestId('create-listing-area-input'), {
+        target: { value: '85' },
+      });
+      fireEvent.change(screen.getByTestId('create-listing-description-input'), {
+        target: { value: 'Mô tả chi tiết bất động sản đầy đủ tiện ích xung quanh' },
+      });
+
+      fireEvent.click(screen.getByTestId('create-listing-submit-btn'));
+
+      await waitFor(() => {
+        expect(createSpy).toHaveBeenCalledWith(
+          expect.objectContaining({
+            title: 'Nhà phố Quận 1 có ảnh thật',
+            images: ['/api/uploads/pic-2.jpg', '/api/uploads/pic-1.jpg'],
+          }),
+        );
+        expect(onSuccess).toHaveBeenCalledTimes(1);
+      });
     });
   });
 });

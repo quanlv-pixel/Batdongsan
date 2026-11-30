@@ -170,6 +170,7 @@ export function MlsTab({ locale }: MlsTabProps) {
                     className="object-cover"
                     sizes="(max-width: 768px) 100vw, 50vw"
                     priority={false}
+                    unoptimized
                   />
                   <div className="absolute top-3 left-3">
                     <span

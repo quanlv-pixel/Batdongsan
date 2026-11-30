@@ -39,3 +39,6 @@ Thumbs.db
 
 # Generated Prisma Client
 /backend/src/generated/prisma/
+
+# Uploaded listing images (runtime local storage)
+frontend/uploads/

@@ -139,6 +139,7 @@ describe('BFF Workspace Route Handlers', () => {
           areaSqm: 80,
           province: 'Hà Nội',
           district: 'Nam Từ Liêm',
+          images: ['/api/uploads/photo-1.jpg', 'https://images.unsplash.com/photo-2.jpg'],
         }),
       });
       const res = await createListingHandler(req);
@@ -146,6 +147,12 @@ describe('BFF Workspace Route Handlers', () => {
       expect(res.status).toBe(201);
       const data = await res.json();
       expect(data.id).toBe('new_listing_id');
+      expect(global.fetch).toHaveBeenCalledWith(
+        expect.stringContaining('/api/listings'),
+        expect.objectContaining({
+          body: expect.stringContaining('/api/uploads/photo-1.jpg'),
+        }),
+      );
     });
   });
 

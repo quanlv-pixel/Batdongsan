@@ -60,6 +60,10 @@ export class ListingsService {
       throw new BadRequestException('areaSqm must be greater than 0');
     }
 
+    const sanitizedImages = (dto.images ?? [])
+      .map((url) => url.trim())
+      .filter((url) => url.length > 0);
+
     const listing = await this.prisma.listing.create({
       data: {
         title: dto.title.trim(),
@@ -78,6 +82,21 @@ export class ListingsService {
         longitude: dto.longitude ?? null,
         status: ListingStatus.DRAFT, // strictly starts as DRAFT
         ownerId, // strictly from authenticated token
+        ...(sanitizedImages.length > 0
+          ? {
+              images: {
+                create: sanitizedImages.map((url, index) => ({
+                  url,
+                  order: index,
+                })),
+              },
+            }
+          : {}),
+      },
+      include: {
+        images: {
+          orderBy: { order: 'asc' },
+        },
       },
     });
 

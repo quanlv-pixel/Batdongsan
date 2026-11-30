@@ -62,12 +62,22 @@ describe('ListingsModule Unit & HTTP Flow Tests (Phase 2C)', () => {
     listing: {
       create: vi.fn(async ({ data }: { data: any }) => {
         const id = `lst_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
+        const { images: imagesInput, ...rest } = data;
+        const createdImages = Array.isArray(imagesInput?.create)
+          ? imagesInput.create.map((img: { url: string; order: number }, idx: number) => ({
+              id: `img_${id}_${idx}`,
+              listingId: id,
+              url: img.url,
+              order: img.order,
+              createdAt: new Date(),
+            }))
+          : [];
         const record = {
           id,
-          ...data,
+          ...rest,
           createdAt: new Date(),
           updatedAt: new Date(),
-          images: [],
+          images: createdImages,
           moderationLogs: [],
         };
         listingsStore.set(id, record);
@@ -292,6 +302,26 @@ describe('ListingsModule Unit & HTTP Flow Tests (Phase 2C)', () => {
   // 1. POST /api/listings: Creation, Role Enforcement, DRAFT status
   // ─────────────────────────────────────────────────────────────
   describe('POST /api/listings', () => {
+    it('should persist uploaded image URLs in order when images are provided', async () => {
+      const result = await listingsService.createListing('usr_owner_01', {
+        title: 'Biệt thự vườn Thảo Điền đầy đủ ảnh thật',
+        description: 'Biệt thự sân vườn rộng rãi có hồ bơi riêng và gara ô tô',
+        propertyType: PropertyType.VILLA,
+        transactionType: TransactionType.FOR_SALE,
+        priceVnd: '25000000000',
+        areaSqm: 320,
+        province: 'TP. Hồ Chí Minh',
+        district: 'TP. Thủ Đức',
+        images: ['/api/uploads/cover-1.jpg', '/api/uploads/interior-2.png'],
+      });
+
+      expect(result.images).toHaveLength(2);
+      expect(result.images[0].url).toBe('/api/uploads/cover-1.jpg');
+      expect(result.images[0].order).toBe(0);
+      expect(result.images[1].url).toBe('/api/uploads/interior-2.png');
+      expect(result.images[1].order).toBe(1);
+    });
+
     it('should create listing with status = DRAFT, ownerId from authenticated user', async () => {
       const result = await listingsService.createListing('usr_owner_01', {
         title: 'Căn hộ cao cấp Landmark 81 view sông',

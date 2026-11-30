@@ -57,6 +57,7 @@ export async function POST(request: Request) {
       streetAddress,
       latitude,
       longitude,
+      images,
     } = body as Record<string, unknown>;
 
     if (typeof title !== 'string' || title.trim().length < 5 || title.trim().length > 200) {
@@ -157,6 +158,35 @@ export async function POST(request: Request) {
     }
     if (typeof longitude === 'number' && !isNaN(longitude)) {
       payload.longitude = longitude;
+    }
+
+    if (images !== undefined) {
+      if (!Array.isArray(images)) {
+        return NextResponse.json(
+          { statusCode: 400, message: 'Danh sách hình ảnh không hợp lệ.' },
+          { status: 400 },
+        );
+      }
+      if (images.length > 12) {
+        return NextResponse.json(
+          { statusCode: 400, message: 'Tối đa 12 hình ảnh cho mỗi tin đăng.' },
+          { status: 400 },
+        );
+      }
+      const validImages: string[] = [];
+      const imagePattern = /^(\/api\/uploads\/[a-zA-Z0-9._-]+|https?:\/\/.+)$/;
+      for (const img of images) {
+        if (typeof img !== 'string' || !imagePattern.test(img.trim())) {
+          return NextResponse.json(
+            { statusCode: 400, message: 'Đường dẫn hình ảnh không hợp lệ.' },
+            { status: 400 },
+          );
+        }
+        validImages.push(img.trim());
+      }
+      if (validImages.length > 0) {
+        payload.images = validImages;
+      }
     }
 
     const backendUrl = getBackendBaseUrl();
