@@ -3,7 +3,9 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
+import { useDictionary } from '@/i18n';
 import { apiClient } from '@/lib/api-client';
+import { localizeApiError } from '@/lib/i18n-errors';
 import { InquiryItem } from '@/types/workspace';
 import { ContactRequestStatus } from '@/types';
 
@@ -14,23 +16,27 @@ interface InquiriesTabProps {
 export function InquiriesTab({ locale }: InquiriesTabProps) {
   const t = useTranslations('Workspace.inquiries');
   const tLeads = useTranslations('Workspace.leads');
+  const dict = useDictionary();
   const [inquiries, setInquiries] = useState<InquiryItem[]>([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [errorObj, setErrorObj] = useState<unknown | null>(null);
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
+
+  const error = errorObj
+    ? localizeApiError(errorObj, dict, dict.Errors.loadInquiriesFailed)
+    : null;
 
   const handlePageChange = useCallback(async (targetPage: number) => {
     try {
       setLoading(true);
-      setError(null);
+      setErrorObj(null);
       const res = await apiClient.getInquiriesForOwnedListings({ page: targetPage, limit: 10 });
       setInquiries(res.data);
       setPage(res.meta.page);
       setTotalPages(res.meta.totalPages);
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Không thể tải danh sách yêu cầu tư vấn';
-      setError(msg);
+      setErrorObj(err);
     } finally {
       setLoading(false);
     }
@@ -49,8 +55,7 @@ export function InquiriesTab({ locale }: InquiriesTabProps) {
         }
       } catch (err: unknown) {
         if (!ignore) {
-          const msg = err instanceof Error ? err.message : 'Không thể tải danh sách yêu cầu tư vấn';
-          setError(msg);
+          setErrorObj(err);
           setLoading(false);
         }
       }

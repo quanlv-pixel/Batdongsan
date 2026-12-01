@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useDictionary, useLocalizedHref, useLocale } from '@/i18n';
 import { apiClient } from '@/lib/api-client';
 import { formatVndPrice, formatArea } from '@/lib/formatters';
+import { localizeApiError } from '@/lib/i18n-errors';
 import { ListingStatus, MyListingItem } from '@/types';
 import { CreateListingModal } from './CreateListingModal';
 import { GrantMlsModal } from './GrantMlsModal';
@@ -23,8 +24,15 @@ export function MyListingsTab({ userRole, locale: propLocale }: MyListingsTabPro
   const [listings, setListings] = useState<MyListingItem[]>([]);
   const [selectedStatus, setSelectedStatus] = useState<string>('ALL');
   const [isLoading, setIsLoading] = useState(true);
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [errorState, setErrorState] = useState<{
+    err: unknown;
+    fallbackKey: 'loadListingsFailed' | 'submitListingFailed';
+  } | null>(null);
   const [actionNotice, setActionNotice] = useState<string | null>(null);
+
+  const errorMessage = errorState
+    ? localizeApiError(errorState.err, dict, dict.Errors[errorState.fallbackKey])
+    : null;
 
   // Modal controls
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
@@ -46,8 +54,7 @@ export function MyListingsTab({ userRole, locale: propLocale }: MyListingsTabPro
         }
       } catch (err: unknown) {
         if (!ignore) {
-          const msg = err instanceof Error ? err.message : 'Lỗi tải danh sách tin đăng';
-          setErrorMessage(msg);
+          setErrorState({ err, fallbackKey: 'loadListingsFailed' });
           setIsLoading(false);
         }
       }
@@ -61,6 +68,7 @@ export function MyListingsTab({ userRole, locale: propLocale }: MyListingsTabPro
   const handleSubmitForApproval = async (id: string) => {
     setSubmittingListingId(id);
     setActionNotice(null);
+    setErrorState(null);
     try {
       await apiClient.submitListing(id);
       setActionNotice(dict.Workspace.myListings.submittedSuccess);
@@ -71,8 +79,7 @@ export function MyListingsTab({ userRole, locale: propLocale }: MyListingsTabPro
         ),
       );
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Lỗi khi gửi duyệt tin đăng';
-      setErrorMessage(msg);
+      setErrorState({ err, fallbackKey: 'submitListingFailed' });
     } finally {
       setSubmittingListingId(null);
     }
@@ -183,7 +190,7 @@ export function MyListingsTab({ userRole, locale: propLocale }: MyListingsTabPro
           </div>
           <button
             type="button"
-            onClick={() => setErrorMessage(null)}
+            onClick={() => setErrorState(null)}
             className="text-rose-700 hover:text-rose-900"
           >
             <span className="material-symbols-outlined text-sm">close</span>
@@ -222,7 +229,7 @@ export function MyListingsTab({ userRole, locale: propLocale }: MyListingsTabPro
           <span className="material-symbols-outlined text-3xl animate-spin mb-2">
             progress_activity
           </span>
-          <p className="text-xs">Đang tải danh sách tin đăng...</p>
+          <p className="text-xs">{dict.Errors.loadingListings}</p>
         </div>
       ) : listings.length === 0 ? (
         <div

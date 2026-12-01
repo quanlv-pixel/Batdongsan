@@ -104,17 +104,6 @@ export function Navbar() {
           {isAuthenticated && user && user.role === 'ADMIN' && (
             <Link
               href={localizeHref('/admin')}
-              onClick={() => setIsMenuOpen(false)}
-              className="py-2 text-sm font-semibold text-purple-700 hover:text-purple-800 transition-colors flex items-center gap-1.5"
-              data-testid="mobile-navbar-admin-link"
-            >
-              <span className="material-symbols-outlined text-base">admin_panel_settings</span>
-              <span>{dict.Navbar.admin || 'Quản trị'}</span>
-            </Link>
-          )}
-          {isAuthenticated && user && user.role === 'ADMIN' && (
-            <Link
-              href={localizeHref('/admin')}
               className="text-sm font-semibold text-purple-700 hover:text-purple-800 transition-colors flex items-center gap-1"
               data-testid="navbar-admin-link"
             >

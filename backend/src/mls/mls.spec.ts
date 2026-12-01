@@ -39,6 +39,24 @@ describe('MlsService Unit Tests (Phase 2D-1)', () => {
         }
         return user;
       }),
+      findMany: vi.fn(async ({ where, select }: { where?: any; select?: Record<string, boolean> }) => {
+        const items: any[] = [];
+        for (const u of usersStore.values()) {
+          if (where?.role && u.role !== where.role) continue;
+          if (typeof where?.isActive === 'boolean' && u.isActive !== where.isActive) continue;
+          if (where?.id?.not && u.id === where.id.not) continue;
+          if (select) {
+            const res: any = {};
+            for (const [k, v] of Object.entries(select)) {
+              if (v) res[k] = u[k];
+            }
+            items.push(res);
+          } else {
+            items.push(u);
+          }
+        }
+        return items;
+      }),
     },
     listing: {
       findUnique: vi.fn(async ({ where, select, include }: { where: { id: string }; select?: any; include?: any }) => {
@@ -1106,6 +1124,23 @@ describe('MlsService Unit Tests (Phase 2D-1)', () => {
       const res = await mlsController.getAdminMlsShares({});
       expect(res).toBeDefined();
       expect(res.meta).toBeDefined();
+    });
+  });
+
+  // ─────────────────────────────────────────────────────────────
+  // 7. GET /api/mls/agents (Eligible Active Agent Recipients)
+  // ─────────────────────────────────────────────────────────────
+  describe('GET /api/mls/agents (Eligible Active Agent Recipients)', () => {
+    it('returns active AGENT users excluding caller and never exposes passwordHash', async () => {
+      const agentsForOwner = await mlsService.getEligibleAgents('usr_owner');
+      expect(agentsForOwner.length).toBeGreaterThanOrEqual(2);
+      expect(agentsForOwner.every((a: any) => a.id !== 'usr_owner')).toBe(true);
+      expect(agentsForOwner.some((a: any) => a.id === 'usr_agent_inactive')).toBe(false);
+      expect(agentsForOwner.every((a: any) => a.passwordHash === undefined)).toBe(true);
+
+      const agentsForAgent1 = await mlsService.getEligibleAgents('usr_agent_1');
+      expect(agentsForAgent1.some((a: any) => a.id === 'usr_agent_1')).toBe(false);
+      expect(agentsForAgent1.some((a: any) => a.id === 'usr_agent_2')).toBe(true);
     });
   });
 });

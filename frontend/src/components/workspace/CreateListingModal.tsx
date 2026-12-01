@@ -4,6 +4,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { useDictionary } from '@/i18n';
 import { apiClient } from '@/lib/api-client';
 import { compressImageIfNeeded } from '@/lib/image-compress';
+import { localizeApiError } from '@/lib/i18n-errors';
 import {
   CreateListingInput,
   MyListingItem,
@@ -392,8 +393,7 @@ export function CreateListingModal({
       onSuccess(created);
       onClose();
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Lỗi khi tạo tin đăng';
-      setErrorMessage(msg);
+      setErrorMessage(localizeApiError(err, dict, dict.Errors.loadListingsFailed));
     } finally {
       setIsLoading(false);
     }

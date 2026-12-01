@@ -679,8 +679,16 @@
       "shareModalTitle": "Share Listing on Internal MLS",
       "shareModalSubtitle": "Grant access to another agent to co-market this property",
       "selectListing": "Select Your Listing",
-      "recipientAgentId": "Recipient Agent ID",
+      "loadingListings": "Loading your approved listings...",
+      "noApprovedListings": "You do not have any APPROVED listings available to share on MLS yet.",
+      "recipientAgentId": "Select Recipient Agent",
+      "recipientSelectPlaceholder": "-- Select an active agent --",
+      "loadingAgents": "Loading active agents...",
+      "noEligibleAgents": "No other active agents are currently available to share with.",
+      "manualRecipientToggle": "Or enter agent ID manually",
+      "manualRecipientHide": "Back to agent dropdown",
       "recipientPlaceholder": "E.g., seed_user_agent_b",
+      "optionalLabel": "(Optional)",
       "permission": "Permission Level",
       "permissionViewDesc": "View overview only, exact address hidden",
       "permissionManageDesc": "Co-management, exact address visible for inspections",
@@ -844,5 +852,20 @@
     "viewDetailLabel": "View details",
     "emptyRecommendations": "No matching approved listings found. Try broadening your budget or location.",
     "charLimitNotice": "Max 500 characters"
+  },
+  "Errors": {
+    "accessDeniedRoleMismatch": "Access denied: This feature requires the {requiredRoles} role, but your current account has the {currentRole} role.",
+    "accessDeniedNoRole": "Access denied: No user role was found for your account.",
+    "accessDeniedGeneric": "Access denied: You do not have permission to perform this action or access this section.",
+    "unauthorized": "Your session has expired or you are not signed in. Please sign in again.",
+    "loadLeadsFailed": "Unable to load assigned client leads.",
+    "updateLeadStatusFailed": "Unable to update client lead status.",
+    "loadMlsFailed": "Unable to load shared MLS listings.",
+    "loadInquiriesFailed": "Unable to load received inquiries.",
+    "loadListingsFailed": "Unable to load your listings.",
+    "submitListingFailed": "Unable to submit listing for approval.",
+    "loadingLeads": "Loading client leads...",
+    "loadingListings": "Loading your listings...",
+    "viewListing": "View listing"
   }
 }

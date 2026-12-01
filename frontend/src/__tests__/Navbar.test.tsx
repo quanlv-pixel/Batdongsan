@@ -211,7 +211,7 @@ describe('Navbar Component Tests', () => {
     expect(screen.queryByText('Tin tức')).toBeNull();
   });
 
-  it('9. ADMIN state: renders admin portal link with valid href', () => {
+  it('9. ADMIN state: renders exactly one admin portal link in desktop header with valid href', () => {
     const mockUser: User = {
       id: 'usr_admin',
       email: 'admin@test.com',
@@ -234,5 +234,7 @@ describe('Navbar Component Tests', () => {
     const adminLink = screen.getByTestId('navbar-admin-link');
     expect(adminLink).toBeDefined();
     expect(adminLink.getAttribute('href')).toBe('/admin');
+    expect(screen.queryByTestId('mobile-navbar-admin-link')).toBeNull();
+    expect(screen.getAllByText('Quản trị')).toHaveLength(1);
   });
 });

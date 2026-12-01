@@ -70,6 +70,19 @@ export class MlsController {
   }
 
   /**
+   * GET /api/mls/agents
+   * Eligible active AGENT recipients for MLS sharing (excludes caller to prevent self-sharing).
+   * Accessible by OWNER, AGENT, and ADMIN.
+   * Registered strictly before parameterized routes.
+   */
+  @Get('agents')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(Role.OWNER, Role.AGENT, Role.ADMIN)
+  async getEligibleAgents(@CurrentUser('id') callerId: string) {
+    return this.mlsService.getEligibleAgents(callerId);
+  }
+
+  /**
    * GET /api/mls/shares/received
    * Listing shares received by the authenticated AGENT.
    * Only active, non-expired shares for APPROVED listings with active owners.

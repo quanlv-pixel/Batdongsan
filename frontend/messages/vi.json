@@ -679,8 +679,16 @@
       "shareModalTitle": "Chia sẻ tin đăng nội bộ MLS",
       "shareModalSubtitle": "Cấp quyền cho môi giới khác cùng tiếp cận và khai thác nguồn hàng",
       "selectListing": "Chọn tin đăng của bạn",
-      "recipientAgentId": "Mã ID Môi giới nhận (recipientId)",
+      "loadingListings": "Đang tải danh sách tin đăng đã duyệt...",
+      "noApprovedListings": "Bạn chưa có tin đăng nào ở trạng thái Đã duyệt (APPROVED) để chia sẻ MLS.",
+      "recipientAgentId": "Chọn môi giới nhận",
+      "recipientSelectPlaceholder": "-- Chọn môi giới đang hoạt động --",
+      "loadingAgents": "Đang tải danh sách môi giới...",
+      "noEligibleAgents": "Hiện chưa có môi giới nào khác đang hoạt động để chia sẻ.",
+      "manualRecipientToggle": "Hoặc nhập mã ID môi giới thủ công",
+      "manualRecipientHide": "Quay lại danh sách chọn môi giới",
       "recipientPlaceholder": "VD: seed_user_agent_b",
+      "optionalLabel": "(Tùy chọn)",
       "permission": "Mức độ phân quyền",
       "permissionViewDesc": "Chỉ xem thông tin tổng quan, ẩn địa chỉ chính xác",
       "permissionManageDesc": "Đồng quản lý, hiển thị địa chỉ chi tiết để kiểm tra",
@@ -844,5 +852,20 @@
     "viewDetailLabel": "Xem chi tiết",
     "emptyRecommendations": "Chưa có tin đăng phù hợp. Bạn thử mở rộng mức giá hoặc khu vực nhé.",
     "charLimitNotice": "Tối đa 500 ký tự"
+  },
+  "Errors": {
+    "accessDeniedRoleMismatch": "Truy cập bị từ chối: Chức năng này yêu cầu vai trò {requiredRoles}, nhưng tài khoản hiện tại của bạn đang có vai trò {currentRole}.",
+    "accessDeniedNoRole": "Truy cập bị từ chối: Không xác định được vai trò tài khoản của bạn.",
+    "accessDeniedGeneric": "Truy cập bị từ chối: Bạn không có quyền thực hiện thao tác hoặc truy cập khu vực này.",
+    "unauthorized": "Phiên đăng nhập đã hết hạn hoặc bạn chưa đăng nhập. Vui lòng đăng nhập lại.",
+    "loadLeadsFailed": "Không thể tải danh sách khách hàng tiềm năng.",
+    "updateLeadStatusFailed": "Không thể cập nhật trạng thái khách hàng.",
+    "loadMlsFailed": "Không thể tải danh sách tin chia sẻ MLS.",
+    "loadInquiriesFailed": "Không thể tải danh sách yêu cầu tư vấn.",
+    "loadListingsFailed": "Không thể tải danh sách tin đăng.",
+    "submitListingFailed": "Không thể gửi duyệt tin đăng.",
+    "loadingLeads": "Đang tải danh sách khách hàng...",
+    "loadingListings": "Đang tải danh sách tin đăng...",
+    "viewListing": "Xem tin đăng"
   }
 }

@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useDictionary, useLocalizedHref, useLocale } from '@/i18n';
 import { apiClient } from '@/lib/api-client';
 import { formatVndPrice } from '@/lib/formatters';
+import { localizeApiError } from '@/lib/i18n-errors';
 import { AssignedLeadItem, ContactRequestStatus } from '@/types';
 
 interface AssignedLeadsTabProps {
@@ -20,8 +21,15 @@ export function AssignedLeadsTab({ locale: propLocale }: AssignedLeadsTabProps =
   const [leads, setLeads] = useState<AssignedLeadItem[]>([]);
   const [selectedStatus, setSelectedStatus] = useState<string>('ALL');
   const [isLoading, setIsLoading] = useState(true);
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [errorState, setErrorState] = useState<{
+    err: unknown;
+    fallbackKey: 'loadLeadsFailed' | 'updateLeadStatusFailed';
+  } | null>(null);
   const [successNotice, setSuccessNotice] = useState<string | null>(null);
+
+  const errorMessage = errorState
+    ? localizeApiError(errorState.err, dict, dict.Errors[errorState.fallbackKey])
+    : null;
 
   // Reject dialog state
   const [rejectingLeadId, setRejectingLeadId] = useState<string | null>(null);
@@ -42,8 +50,7 @@ export function AssignedLeadsTab({ locale: propLocale }: AssignedLeadsTabProps =
         }
       } catch (err: unknown) {
         if (!ignore) {
-          const msg = err instanceof Error ? err.message : 'Lỗi tải danh sách khách hàng';
-          setErrorMessage(msg);
+          setErrorState({ err, fallbackKey: 'loadLeadsFailed' });
           setIsLoading(false);
         }
       }
@@ -60,7 +67,7 @@ export function AssignedLeadsTab({ locale: propLocale }: AssignedLeadsTabProps =
     note?: string,
   ) => {
     setIsProcessing(true);
-    setErrorMessage(null);
+    setErrorState(null);
     setSuccessNotice(null);
     try {
       await apiClient.updateContactRequestStatus(id, status, note);
@@ -72,8 +79,7 @@ export function AssignedLeadsTab({ locale: propLocale }: AssignedLeadsTabProps =
       setRejectingLeadId(null);
       setRejectReason('');
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Lỗi cập nhật trạng thái';
-      setErrorMessage(msg);
+      setErrorState({ err, fallbackKey: 'updateLeadStatusFailed' });
     } finally {
       setIsProcessing(false);
     }
@@ -162,7 +168,7 @@ export function AssignedLeadsTab({ locale: propLocale }: AssignedLeadsTabProps =
           </div>
           <button
             type="button"
-            onClick={() => setErrorMessage(null)}
+            onClick={() => setErrorState(null)}
             className="text-rose-700 hover:text-rose-900"
           >
             <span className="material-symbols-outlined text-sm">close</span>
@@ -200,7 +206,7 @@ export function AssignedLeadsTab({ locale: propLocale }: AssignedLeadsTabProps =
           <span className="material-symbols-outlined text-3xl animate-spin mb-2">
             progress_activity
           </span>
-          <p className="text-xs">Đang tải danh sách khách hàng...</p>
+          <p className="text-xs">{dict.Errors.loadingLeads}</p>
         </div>
       ) : leads.length === 0 ? (
         <div
@@ -351,7 +357,7 @@ export function AssignedLeadsTab({ locale: propLocale }: AssignedLeadsTabProps =
                           target="_blank"
                           className="inline-flex items-center gap-1 text-xs font-semibold text-[#0F766E] hover:underline"
                         >
-                          <span>Xem tin đăng</span>
+                          <span>{dict.Errors.viewListing}</span>
                           <span className="material-symbols-outlined text-xs">
                             arrow_outward
                           </span>

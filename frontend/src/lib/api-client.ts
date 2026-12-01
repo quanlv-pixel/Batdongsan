@@ -15,6 +15,7 @@ import {
   ReceivedMlsSharesResponse,
   GrantMlsShareInput,
   ReceivedMlsShareItem,
+  MlsAgentOption,
   AdminListingsResponse,
   AdminListingItem,
   ModerationLogItem,
@@ -320,6 +321,12 @@ class ApiClient {
         method: 'GET',
       },
     );
+  }
+
+  public async getEligibleMlsAgents(): Promise<MlsAgentOption[]> {
+    return this.request<MlsAgentOption[]>('/api/mls/agents', {
+      method: 'GET',
+    });
   }
 
   public async grantMlsShare(

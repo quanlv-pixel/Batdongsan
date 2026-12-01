@@ -295,6 +295,28 @@ export class MlsService {
   }
 
   /**
+   * List active AGENT users eligible to receive MLS shares, excluding the caller.
+   * Strict allowlist: id, fullName, email (never passwordHash or private fields).
+   */
+  async getEligibleAgents(callerId: string) {
+    return this.prisma.user.findMany({
+      where: {
+        role: Role.AGENT,
+        isActive: true,
+        id: { not: callerId },
+      },
+      select: {
+        id: true,
+        fullName: true,
+        email: true,
+      },
+      orderBy: {
+        fullName: 'asc',
+      },
+    });
+  }
+
+  /**
    * Get active shares received by the authenticated AGENT.
    * Only returns active, non-expired shares for APPROVED listings with active owners.
    * Supports bounded pagination and optional filtering.

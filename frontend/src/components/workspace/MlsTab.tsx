@@ -3,7 +3,9 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import Image from 'next/image';
 import { useTranslations } from 'next-intl';
+import { useDictionary } from '@/i18n';
 import { apiClient } from '@/lib/api-client';
+import { localizeApiError } from '@/lib/i18n-errors';
 import { ReceivedMlsShareItem } from '@/types/workspace';
 import GrantMlsModal from './GrantMlsModal';
 
@@ -13,25 +15,29 @@ interface MlsTabProps {
 
 export function MlsTab({ locale }: MlsTabProps) {
   const t = useTranslations('Workspace.mls');
+  const dict = useDictionary();
   const [shares, setShares] = useState<ReceivedMlsShareItem[]>([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [errorObj, setErrorObj] = useState<unknown | null>(null);
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [isGrantModalOpen, setIsGrantModalOpen] = useState(false);
   const [actionSuccess, setActionSuccess] = useState<string | null>(null);
 
+  const error = errorObj
+    ? localizeApiError(errorObj, dict, dict.Errors.loadMlsFailed)
+    : null;
+
   const handlePageChange = useCallback(async (targetPage = 1) => {
     try {
       setLoading(true);
-      setError(null);
+      setErrorObj(null);
       const res = await apiClient.getReceivedMlsShares({ page: targetPage, limit: 10 });
       setShares(res.data);
       setPage(res.meta.page);
       setTotalPages(res.meta.totalPages);
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Không thể tải danh sách tin MLS';
-      setError(msg);
+      setErrorObj(err);
     } finally {
       setLoading(false);
     }
@@ -50,8 +56,7 @@ export function MlsTab({ locale }: MlsTabProps) {
         }
       } catch (err: unknown) {
         if (!ignore) {
-          const msg = err instanceof Error ? err.message : 'Không thể tải danh sách tin MLS';
-          setError(msg);
+          setErrorObj(err);
           setLoading(false);
         }
       }

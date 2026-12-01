@@ -9,7 +9,8 @@ import { AssignedLeadsTab } from '@/components/workspace/AssignedLeadsTab';
 import { MyListingsTab } from '@/components/workspace/MyListingsTab';
 import { InquiriesTab } from '@/components/workspace/InquiriesTab';
 import { CreateListingModal } from '@/components/workspace/CreateListingModal';
-import { apiClient } from '@/lib/api-client';
+import { GrantMlsModal } from '@/components/workspace/GrantMlsModal';
+import { apiClient, ApiClientError } from '@/lib/api-client';
 import { User } from '@/types';
 import {
   MyListingItem,
@@ -610,6 +611,142 @@ describe('PHASE 2E-3 — Owner & Agent Workspaces Component Tests', () => {
             images: ['/api/uploads/pic-2.jpg', '/api/uploads/pic-1.jpg'],
           }),
         );
+        expect(onSuccess).toHaveBeenCalledTimes(1);
+      });
+    });
+  });
+
+  describe('8. Localized Access Denied Errors (VI & EN)', () => {
+    it('renders Vietnamese translated Access Denied banner in AssignedLeadsTab, MlsTab, and InquiriesTab when locale is vi', async () => {
+      vi.spyOn(apiClient, 'getAssignedContactRequests').mockRejectedValueOnce(
+        new ApiClientError(403, 'Access denied: required role (AGENT), but current user has role (ADMIN)'),
+      );
+      vi.spyOn(apiClient, 'getReceivedMlsShares').mockRejectedValueOnce(
+        new ApiClientError(403, 'Access denied: required role (AGENT), but current user has role (ADMIN)'),
+      );
+      vi.spyOn(apiClient, 'getInquiriesForOwnedListings').mockRejectedValueOnce(
+        new ApiClientError(403, 'Access denied: required role (OWNER, AGENT), but current user has role (ADMIN)'),
+      );
+
+      render(
+        <AppLocaleProvider locale="vi">
+          <div>
+            <AssignedLeadsTab locale="vi" />
+            <MlsTab locale="vi" />
+            <InquiriesTab locale="vi" />
+          </div>
+        </AppLocaleProvider>,
+      );
+
+      await waitFor(() => {
+        expect(
+          screen.getAllByText(
+            'Truy cập bị từ chối: Chức năng này yêu cầu vai trò Môi giới, nhưng tài khoản hiện tại của bạn đang có vai trò Quản trị viên.',
+          ),
+        ).toHaveLength(2);
+        expect(
+          screen.getByText(
+            'Truy cập bị từ chối: Chức năng này yêu cầu vai trò Chủ nhà, Môi giới, nhưng tài khoản hiện tại của bạn đang có vai trò Quản trị viên.',
+          ),
+        ).toBeDefined();
+      });
+    });
+
+    it('renders English translated Access Denied banner in Workspace tabs when locale is en', async () => {
+      vi.spyOn(apiClient, 'getAssignedContactRequests').mockRejectedValueOnce(
+        new ApiClientError(403, 'Access denied: required role (AGENT), but current user has role (ADMIN)'),
+      );
+      vi.spyOn(apiClient, 'getInquiriesForOwnedListings').mockRejectedValueOnce(
+        new ApiClientError(403, 'Access denied: required role (OWNER, AGENT), but current user has role (ADMIN)'),
+      );
+
+      render(
+        <AppLocaleProvider locale="en">
+          <div>
+            <AssignedLeadsTab locale="en" />
+            <InquiriesTab locale="en" />
+          </div>
+        </AppLocaleProvider>,
+      );
+
+      await waitFor(() => {
+        expect(
+          screen.getByText(
+            'Access denied: This feature requires the Agent role, but your current account has the Administrator role.',
+          ),
+        ).toBeDefined();
+        expect(
+          screen.getByText(
+            'Access denied: This feature requires the Property Owner, Agent role, but your current account has the Administrator role.',
+          ),
+        ).toBeDefined();
+      });
+    });
+  });
+
+  describe('9. GrantMlsModal Dynamic Approved Listings & Live Agent Selector', () => {
+    it('loads approved listings and active registered agents automatically and grants MLS share', async () => {
+      vi.spyOn(apiClient, 'getMyListings').mockResolvedValueOnce({
+        data: [
+          {
+            id: 'lst_approved_99',
+            title: 'Căn hộ Landmark 81 đã duyệt',
+            description: 'Mô tả đầy đủ căn hộ cao cấp',
+            propertyType: 'APARTMENT',
+            transactionType: 'FOR_SALE',
+            priceVnd: '8000000000',
+            rentalPeriod: null,
+            areaSqm: 90,
+            province: 'TP. Hồ Chí Minh',
+            district: 'Bình Thạnh',
+            ward: 'Phường 22',
+            streetAddress: null,
+            latitude: null,
+            longitude: null,
+            status: 'APPROVED',
+            createdAt: '2026-11-30T00:00:00.000Z',
+            updatedAt: '2026-11-30T00:00:00.000Z',
+            images: [],
+          },
+        ],
+        meta: { total: 1, page: 1, limit: 50, totalPages: 1 },
+      });
+      vi.spyOn(apiClient, 'getEligibleMlsAgents').mockResolvedValueOnce([
+        { id: 'usr_my_agent', fullName: 'Môi Giới Tự Đăng Ký', email: 'myagent@gmail.com' },
+      ]);
+      const grantSpy = vi.spyOn(apiClient, 'grantMlsShare').mockResolvedValueOnce({
+        id: 'share_new_01',
+        permission: 'MANAGE',
+        expiresAt: null,
+        createdAt: '2026-12-01T00:00:00.000Z',
+        listing: {} as ReceivedMlsShareItem['listing'],
+      });
+
+      const onClose = vi.fn();
+      const onSuccess = vi.fn();
+
+      render(
+        <AppLocaleProvider locale="vi">
+          <GrantMlsModal isOpen={true} onClose={onClose} onSuccess={onSuccess} />
+        </AppLocaleProvider>,
+      );
+
+      await waitFor(() => {
+        expect(screen.getByTestId('grant-mls-listing-select')).toBeDefined();
+        expect(screen.getByTestId('grant-mls-agent-select')).toBeDefined();
+      });
+
+      expect(screen.getByText(/Môi Giới Tự Đăng Ký — myagent@gmail\.com/)).toBeDefined();
+      fireEvent.click(screen.getByTestId('grant-mls-permission-manage'));
+      fireEvent.click(screen.getByTestId('grant-mls-submit-btn'));
+
+      await waitFor(() => {
+        expect(grantSpy).toHaveBeenCalledWith({
+          listingId: 'lst_approved_99',
+          recipientId: 'usr_my_agent',
+          permission: 'MANAGE',
+          expiresAt: undefined,
+        });
         expect(onSuccess).toHaveBeenCalledTimes(1);
       });
     });

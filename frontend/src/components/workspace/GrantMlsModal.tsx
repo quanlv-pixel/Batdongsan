@@ -1,9 +1,11 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { useDictionary } from '@/i18n';
 import { apiClient } from '@/lib/api-client';
+import { localizeApiError } from '@/lib/i18n-errors';
 import {
+  MlsAgentOption,
   MlsSharePermission,
   MyListingItem,
   ReceivedMlsShareItem,
@@ -21,20 +23,104 @@ interface GrantMlsModalProps {
 export function GrantMlsModal({
   isOpen,
   onClose,
-  approvedListings = [],
+  approvedListings,
   preselectedListingId,
   onSuccess,
 }: GrantMlsModalProps) {
   const dict = useDictionary();
-  const [listingId, setListingId] = useState(
-    preselectedListingId || approvedListings[0]?.id || '',
-  );
+
+  const [fetchedListings, setFetchedListings] = useState<MyListingItem[]>([]);
+  const [isLoadingListings, setIsLoadingListings] = useState(false);
+
+  const [agents, setAgents] = useState<MlsAgentOption[]>([]);
+  const [isLoadingAgents, setIsLoadingAgents] = useState(false);
+  const [useManualRecipient, setUseManualRecipient] = useState(false);
+
+  const [selectedListingId, setSelectedListingId] = useState('');
   const [recipientId, setRecipientId] = useState('');
   const [permission, setPermission] = useState<MlsSharePermission>('VIEW');
   const [expiresAt, setExpiresAt] = useState('');
 
   const [isLoading, setIsLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+  const hasPassedListings = approvedListings !== undefined;
+  const availableListings = useMemo(
+    () => (hasPassedListings ? approvedListings : fetchedListings),
+    [hasPassedListings, approvedListings, fetchedListings],
+  );
+
+  // Derive active listingId so preselectedListingId / newly loaded listings always sync cleanly
+  const effectiveListingId = useMemo(() => {
+    if (selectedListingId && availableListings.some((l) => l.id === selectedListingId)) {
+      return selectedListingId;
+    }
+    if (preselectedListingId && availableListings.some((l) => l.id === preselectedListingId)) {
+      return preselectedListingId;
+    }
+    return availableListings[0]?.id || '';
+  }, [selectedListingId, preselectedListingId, availableListings]);
+
+  // Fetch eligible active agents (and approved listings when not passed by parent) whenever modal opens
+  useEffect(() => {
+    if (!isOpen) return;
+    let ignore = false;
+
+    const loadModalData = async () => {
+      setErrorMessage(null);
+      setIsLoadingAgents(true);
+
+      const agentsPromise = apiClient
+        .getEligibleMlsAgents()
+        .then((list) => {
+          if (!ignore) {
+            const safeList = Array.isArray(list) ? list : [];
+            setAgents(safeList);
+            setRecipientId((prev) => {
+              if (prev) return prev;
+              return safeList[0]?.id || '';
+            });
+          }
+        })
+        .catch(() => {
+          if (!ignore) {
+            setAgents([]);
+          }
+        })
+        .finally(() => {
+          if (!ignore) setIsLoadingAgents(false);
+        });
+
+      const listingsPromise = !hasPassedListings
+        ? (() => {
+            setIsLoadingListings(true);
+            return apiClient
+              .getMyListings({ status: 'APPROVED', limit: 50 })
+              .then((res) => {
+                if (!ignore) {
+                  setFetchedListings(res.data || []);
+                }
+              })
+              .catch(() => {
+                if (!ignore) {
+                  setFetchedListings([]);
+                }
+              })
+              .finally(() => {
+                if (!ignore) setIsLoadingListings(false);
+              });
+          })()
+        : Promise.resolve();
+
+      await Promise.all([agentsPromise, listingsPromise]);
+    };
+
+    void loadModalData();
+
+    return () => {
+      ignore = true;
+    };
+  }, [isOpen, hasPassedListings]);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -48,33 +134,41 @@ export function GrantMlsModal({
 
   if (!isOpen) return null;
 
+  const handleClose = () => {
+    setSelectedListingId('');
+    setRecipientId('');
+    setExpiresAt('');
+    setErrorMessage(null);
+    setUseManualRecipient(false);
+    onClose();
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMessage(null);
 
-    if (!listingId) {
-      setErrorMessage(dict.Workspace.mls.selectListing);
+    if (!effectiveListingId) {
+      setErrorMessage(dict.Workspace.mls.noApprovedListings);
       return;
     }
 
     if (!recipientId.trim()) {
-      setErrorMessage(dict.Workspace.mls.recipientPlaceholder);
+      setErrorMessage(dict.Workspace.mls.recipientSelectPlaceholder);
       return;
     }
 
     setIsLoading(true);
     try {
       const share = await apiClient.grantMlsShare({
-        listingId,
+        listingId: effectiveListingId,
         recipientId: recipientId.trim(),
         permission,
-        expiresAt: expiresAt ? new Date(expiresAt).toISOString() : undefined,
+        expiresAt: expiresAt ? new Date(`${expiresAt}T23:59:59.000Z`).toISOString() : undefined,
       });
       onSuccess?.(share);
-      onClose();
+      handleClose();
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Lỗi khi chia sẻ MLS';
-      setErrorMessage(msg);
+      setErrorMessage(localizeApiError(err, dict, dict.Errors.loadMlsFailed));
     } finally {
       setIsLoading(false);
     }
@@ -103,7 +197,7 @@ export function GrantMlsModal({
           </div>
           <button
             type="button"
-            onClick={onClose}
+            onClick={handleClose}
             className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200/60 transition-colors"
             aria-label="Đóng"
             data-testid="grant-mls-close-btn"
@@ -131,52 +225,98 @@ export function GrantMlsModal({
             <label className="block text-xs font-semibold text-slate-700 mb-1">
               {dict.Workspace.mls.selectListing} <span className="text-rose-500">*</span>
             </label>
-            <select
-              value={listingId}
-              onChange={(e) => setListingId(e.target.value)}
-              className="w-full px-3.5 py-2 rounded-lg border border-slate-200 text-sm text-[#142B4A] focus:outline-none focus:border-[#0F766E] bg-white"
-              data-testid="grant-mls-listing-select"
-            >
-              {approvedListings.map((l) => (
-                <option key={l.id} value={l.id}>
-                  {l.title} ({l.propertyType})
-                </option>
-              ))}
-            </select>
+            {isLoadingListings ? (
+              <div className="px-3.5 py-2 rounded-lg border border-slate-200 bg-slate-50 text-xs text-slate-500">
+                {dict.Workspace.mls.loadingListings}
+              </div>
+            ) : availableListings.length === 0 ? (
+              <div
+                className="p-3 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 text-xs"
+                data-testid="grant-mls-no-listings"
+              >
+                {dict.Workspace.mls.noApprovedListings}
+              </div>
+            ) : (
+              <select
+                value={effectiveListingId}
+                onChange={(e) => setSelectedListingId(e.target.value)}
+                className="w-full px-3.5 py-2 rounded-lg border border-slate-200 text-sm text-[#142B4A] focus:outline-none focus:border-[#0F766E] bg-white"
+                data-testid="grant-mls-listing-select"
+              >
+                {availableListings.map((l) => (
+                  <option key={l.id} value={l.id}>
+                    {l.title} ({l.propertyType})
+                  </option>
+                ))}
+              </select>
+            )}
           </div>
 
-          {/* Recipient Agent ID */}
+          {/* Recipient Agent Selector (Live DB Agents + Manual ID fallback) */}
           <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1">
-              {dict.Workspace.mls.recipientAgentId} <span className="text-rose-500">*</span>
-            </label>
-            <input
-              type="text"
-              required
-              value={recipientId}
-              onChange={(e) => setRecipientId(e.target.value)}
-              placeholder={dict.Workspace.mls.recipientPlaceholder}
-              className="w-full px-3.5 py-2 rounded-lg border border-slate-200 text-sm text-[#142B4A] focus:outline-none focus:border-[#0F766E]"
-              data-testid="grant-mls-recipient-input"
-            />
-            {/* Quick Agent Selection Pills for testing & seed */}
-            <div className="flex items-center gap-1.5 mt-2">
-              <span className="text-[11px] text-slate-400">Gợi ý đối tác mẫu:</span>
+            <div className="flex items-center justify-between mb-1">
+              <label className="block text-xs font-semibold text-slate-700">
+                {dict.Workspace.mls.recipientAgentId} <span className="text-rose-500">*</span>
+              </label>
               <button
                 type="button"
-                onClick={() => setRecipientId('seed_user_agent_a')}
-                className="px-2 py-0.5 rounded-full text-[11px] font-medium bg-slate-100 hover:bg-slate-200 text-slate-600 transition-colors"
+                onClick={() => {
+                  setUseManualRecipient((prev) => {
+                    const next = !prev;
+                    if (!next && agents.length > 0) {
+                      setRecipientId(agents[0].id);
+                    }
+                    return next;
+                  });
+                }}
+                className="text-[11px] font-medium text-[#0F766E] hover:underline"
+                data-testid="grant-mls-toggle-manual-agent"
               >
-                Môi giới A (seed_user_agent_a)
-              </button>
-              <button
-                type="button"
-                onClick={() => setRecipientId('seed_user_agent_b')}
-                className="px-2 py-0.5 rounded-full text-[11px] font-medium bg-slate-100 hover:bg-slate-200 text-slate-600 transition-colors"
-              >
-                Môi giới B (seed_user_agent_b)
+                {useManualRecipient
+                  ? dict.Workspace.mls.manualRecipientHide
+                  : dict.Workspace.mls.manualRecipientToggle}
               </button>
             </div>
+
+            {!useManualRecipient ? (
+              isLoadingAgents ? (
+                <div className="px-3.5 py-2 rounded-lg border border-slate-200 bg-slate-50 text-xs text-slate-500">
+                  {dict.Workspace.mls.loadingAgents}
+                </div>
+              ) : agents.length === 0 ? (
+                <div
+                  className="p-3 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 text-xs"
+                  data-testid="grant-mls-no-agents"
+                >
+                  {dict.Workspace.mls.noEligibleAgents}
+                </div>
+              ) : (
+                <select
+                  value={recipientId}
+                  onChange={(e) => setRecipientId(e.target.value)}
+                  required
+                  className="w-full px-3.5 py-2 rounded-lg border border-slate-200 text-sm text-[#142B4A] focus:outline-none focus:border-[#0F766E] bg-white"
+                  data-testid="grant-mls-agent-select"
+                >
+                  <option value="">{dict.Workspace.mls.recipientSelectPlaceholder}</option>
+                  {agents.map((agent) => (
+                    <option key={agent.id} value={agent.id}>
+                      {agent.fullName} — {agent.email}
+                    </option>
+                  ))}
+                </select>
+              )
+            ) : (
+              <input
+                type="text"
+                required
+                value={recipientId}
+                onChange={(e) => setRecipientId(e.target.value)}
+                placeholder={dict.Workspace.mls.recipientPlaceholder}
+                className="w-full px-3.5 py-2 rounded-lg border border-slate-200 text-sm text-[#142B4A] focus:outline-none focus:border-[#0F766E]"
+                data-testid="grant-mls-recipient-input"
+              />
+            )}
           </div>
 
           {/* Permission Radio Options */}
@@ -242,7 +382,7 @@ export function GrantMlsModal({
           {/* Expiry Date */}
           <div>
             <label className="block text-xs font-semibold text-slate-700 mb-1">
-              {dict.Workspace.mls.expiresAt} (Tùy chọn)
+              {dict.Workspace.mls.expiresAt} {dict.Workspace.mls.optionalLabel}
             </label>
             <input
               type="date"
@@ -256,7 +396,7 @@ export function GrantMlsModal({
           <div className="pt-4 border-t border-slate-100 flex items-center justify-end gap-3">
             <button
               type="button"
-              onClick={onClose}
+              onClick={handleClose}
               disabled={isLoading}
               className="px-4 py-2 rounded-lg border border-slate-200 text-slate-600 text-sm font-medium hover:bg-slate-50 transition-colors"
             >
@@ -264,8 +404,13 @@ export function GrantMlsModal({
             </button>
             <button
               type="submit"
-              disabled={isLoading}
-              className="px-5 py-2 rounded-lg bg-[#0F766E] text-white text-sm font-semibold hover:bg-[#0D655E] transition-all shadow-sm flex items-center gap-2 disabled:opacity-50"
+              disabled={
+                isLoading ||
+                isLoadingListings ||
+                availableListings.length === 0 ||
+                !recipientId.trim()
+              }
+              className="px-5 py-2 rounded-lg bg-[#0F766E] text-white text-sm font-semibold hover:bg-[#0D655E] transition-all shadow-sm flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
               data-testid="grant-mls-submit-btn"
             >
               {isLoading && (
@@ -287,4 +432,3 @@ export function GrantMlsModal({
 }
 
 export default GrantMlsModal;
-

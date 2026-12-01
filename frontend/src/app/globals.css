@@ -2,6 +2,11 @@
 
 @theme {
   --font-sans: var(--font-be-vietnam-pro), 'Be Vietnam Pro', system-ui, sans-serif;
+  --color-primary-50:  #F0FDFA;
+  --color-primary-100: #CCFBF1;
+  --color-primary-500: #14B8A6;
+  --color-primary-600: #0F766E;
+  --color-primary-700: #0D655E;
 }
 
 /* ── Design tokens ───────────────────────────────────────── */

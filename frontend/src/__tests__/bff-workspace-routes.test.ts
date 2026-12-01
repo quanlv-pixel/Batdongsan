@@ -7,6 +7,7 @@ import { GET as getAssignedLeadsHandler } from '@/app/api/contact-requests/assig
 import { GET as getForOwnedListingsHandler } from '@/app/api/contact-requests/for-owned-listings/route';
 import { PATCH as updateLeadStatusHandler } from '@/app/api/contact-requests/[id]/status/route';
 import { GET as getReceivedMlsHandler } from '@/app/api/mls/shares/received/route';
+import { GET as getMlsAgentsHandler } from '@/app/api/mls/agents/route';
 import { POST as grantMlsShareHandler } from '@/app/api/mls/shares/route';
 import { POST as revokeMlsShareHandler } from '@/app/api/mls/shares/[id]/revoke/route';
 
@@ -360,6 +361,28 @@ describe('BFF Workspace Route Handlers', () => {
           }),
         }),
       );
+    });
+
+    it('14. GET /api/mls/agents requires session and forwards active agent directory request', async () => {
+      mockCookieGet.mockReturnValueOnce(undefined);
+      const unauthRes = await getMlsAgentsHandler();
+      expect(unauthRes.status).toBe(401);
+
+      mockCookieGet.mockReturnValueOnce({ value: 'owner_jwt' });
+      vi.mocked(global.fetch).mockResolvedValueOnce(
+        new Response(
+          JSON.stringify([
+            { id: 'usr_custom_agent', fullName: 'Môi Giới Mới Đăng Ký', email: 'custom@gmail.com' },
+          ]),
+          { status: 200, headers: { 'Content-Type': 'application/json' } },
+        ),
+      );
+
+      const res = await getMlsAgentsHandler();
+      expect(res.status).toBe(200);
+      const data = await res.json();
+      expect(data).toHaveLength(1);
+      expect(data[0].id).toBe('usr_custom_agent');
     });
   });
 });

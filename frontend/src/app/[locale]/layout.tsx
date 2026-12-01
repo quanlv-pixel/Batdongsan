@@ -48,7 +48,7 @@ export default async function LocaleRootLayout({
   const messages = getDictionary(locale);
 
   return (
-    <html lang={locale} className={beVietnamPro.variable}>
+    <html lang={locale} className={beVietnamPro.variable} suppressHydrationWarning>
       <head>
         {/* eslint-disable-next-line @next/next/no-page-custom-font */}
         <link
@@ -56,7 +56,10 @@ export default async function LocaleRootLayout({
           href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=swap"
         />
       </head>
-      <body className="font-sans antialiased bg-[#F8FAFC] text-[#142B4A] min-h-screen flex flex-col justify-between">
+      <body
+        className="font-sans antialiased bg-[#F8FAFC] text-[#142B4A] min-h-screen flex flex-col justify-between"
+        suppressHydrationWarning
+      >
         <AppLocaleProvider locale={locale} messages={messages} prefixEnabled={true}>
           <AuthProvider>
             {children}

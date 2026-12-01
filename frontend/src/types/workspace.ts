@@ -146,6 +146,12 @@ export interface GrantMlsShareInput {
   expiresAt?: string;
 }
 
+export interface MlsAgentOption {
+  id: string;
+  fullName: string;
+  email: string;
+}
+
 export interface RevokeMlsShareInput {
   reason?: string;
 }
