@@ -33,6 +33,7 @@ describe('ListingsModule Unit & HTTP Flow Tests (Phase 2C)', () => {
   let listingsStore: Map<string, any>;
   let moderationLogsStore: any[];
   let usersStore: Map<string, any>;
+  let mlsSharesStore: any[];
 
   const mockPrismaService = {
     user: {
@@ -199,6 +200,45 @@ describe('ListingsModule Unit & HTTP Flow Tests (Phase 2C)', () => {
         return { count };
       }),
     },
+    listingImage: {
+      deleteMany: vi.fn(async ({ where }: { where: { listingId: string } }) => {
+        const item = listingsStore.get(where.listingId);
+        if (!item) return { count: 0 };
+        const count = (item.images ?? []).length;
+        item.images = [];
+        return { count };
+      }),
+      createMany: vi.fn(async ({ data }: { data: Array<{ listingId: string; url: string; order: number }> }) => {
+        for (const img of data) {
+          const item = listingsStore.get(img.listingId);
+          if (item) {
+            item.images = item.images ?? [];
+            item.images.push({
+              id: `img_${img.listingId}_${img.order}`,
+              listingId: img.listingId,
+              url: img.url,
+              order: img.order,
+              createdAt: new Date(),
+            });
+          }
+        }
+        return { count: data.length };
+      }),
+    },
+    mlsShare: {
+      findFirst: vi.fn(async ({ where }: { where: any }) => {
+        return (
+          mlsSharesStore.find((share) => {
+            if (where.listingId && share.listingId !== where.listingId) return false;
+            if (where.recipientId && share.recipientId !== where.recipientId) return false;
+            if (where.permission && share.permission !== where.permission) return false;
+            if (where.revokedAt === null && share.revokedAt !== null) return false;
+            if (where.OR && share.expiresAt && share.expiresAt <= new Date()) return false;
+            return true;
+          }) ?? null
+        );
+      }),
+    },
     moderationLog: {
       create: vi.fn(async ({ data }: { data: any }) => {
         const record = {
@@ -227,6 +267,7 @@ describe('ListingsModule Unit & HTTP Flow Tests (Phase 2C)', () => {
     listingsStore = new Map();
     moderationLogsStore = [];
     usersStore = new Map();
+    mlsSharesStore = [];
 
     // Populate test users
     usersStore.set('usr_owner_01', {
@@ -489,6 +530,76 @@ describe('ListingsModule Unit & HTTP Flow Tests (Phase 2C)', () => {
           created.id,
           { id: 'usr_agent_01', role: Role.AGENT },
           { title: 'Tự ý sửa nhà người khác' },
+        ),
+      ).rejects.toThrow(ForbiddenException);
+    });
+
+    it('should replace and reorder images when updating a DRAFT listing', async () => {
+      const created = await listingsService.createListing('usr_owner_01', {
+        title: 'Căn hộ ban đầu chưa tối ưu ảnh',
+        description: 'Mô tả ban đầu chi tiết cho căn hộ',
+        propertyType: PropertyType.APARTMENT,
+        transactionType: TransactionType.FOR_SALE,
+        priceVnd: '4000000000',
+        areaSqm: 70,
+        province: 'Hà Nội',
+        district: 'Cầu Giấy',
+        images: ['/api/uploads/old.jpg'],
+      });
+
+      const updated = await listingsService.updateListing(
+        created.id,
+        { id: 'usr_owner_01', role: Role.OWNER },
+        {
+          title: 'Căn hộ đã cập nhật tiêu đề & ảnh mới',
+          images: ['/api/uploads/new-cover.webp', 'https://images.unsplash.com/photo-2.jpg'],
+        },
+      );
+
+      expect(updated.title).toBe('Căn hộ đã cập nhật tiêu đề & ảnh mới');
+      expect(updated.images).toHaveLength(2);
+      expect(updated.images[0].url).toBe('/api/uploads/new-cover.webp');
+      expect(updated.images[0].order).toBe(0);
+      expect(updated.images[1].order).toBe(1);
+    });
+
+    it('should allow an active MLS MANAGE agent to edit APPROVED listing but reject VIEW-only agent', async () => {
+      const created = await listingsService.createListing('usr_owner_01', {
+        title: 'Biệt thự hợp tác MLS MANAGE',
+        description: 'Mô tả biệt thự được phép đồng quản lý chỉnh sửa',
+        propertyType: PropertyType.VILLA,
+        transactionType: TransactionType.FOR_SALE,
+        priceVnd: '22000000000',
+        areaSqm: 260,
+        province: 'TP. Hồ Chí Minh',
+        district: 'TP. Thủ Đức',
+      });
+      listingsStore.get(created.id).status = ListingStatus.APPROVED;
+
+      mlsSharesStore.push({
+        id: 'share_manage_01',
+        listingId: created.id,
+        recipientId: 'usr_agent_01',
+        permission: 'MANAGE',
+        revokedAt: null,
+        expiresAt: null,
+      });
+
+      const managed = await listingsService.updateListing(
+        created.id,
+        { id: 'usr_agent_01', role: Role.AGENT },
+        { title: 'Biệt thự MLS MANAGE đã cập nhật giá mới', priceVnd: '23500000000' },
+      );
+      expect(managed.title).toBe('Biệt thự MLS MANAGE đã cập nhật giá mới');
+      expect(managed.priceVnd).toBe('23500000000');
+
+      // Switch to VIEW-only -> 403 Forbidden
+      mlsSharesStore[0].permission = 'VIEW';
+      await expect(
+        listingsService.updateListing(
+          created.id,
+          { id: 'usr_agent_01', role: Role.AGENT },
+          { title: 'Không thể sửa bằng quyền VIEW' },
         ),
       ).rejects.toThrow(ForbiddenException);
     });

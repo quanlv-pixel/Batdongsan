@@ -64,10 +64,11 @@ export default function RegisterPage() {
     setIsLoading(true);
 
     try {
-      // Whitelisted fields only sent to backend: email, password, fullName, registrationIntent
+      // Whitelisted fields only sent to backend: email, password, fullName, optional phone, registrationIntent
       await register({
         fullName: fullName.trim(),
         email: email.trim(),
+        ...(phone.trim() ? { phone: phone.trim() } : {}),
         password,
         registrationIntent: usagePurpose,
       });

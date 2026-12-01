@@ -62,6 +62,8 @@ export interface CreateListingInput {
   images?: string[];
 }
 
+export type UpdateListingInput = Partial<CreateListingInput>;
+
 export interface AssignedLeadBuyer {
   id: string;
   fullName: string;

@@ -412,6 +412,48 @@ describe('PHASE 2E-3 — Owner & Agent Workspaces Component Tests', () => {
         );
       });
     });
+
+    it('displays start-processing button for NEW leads and transitions to IN_PROGRESS', async () => {
+      const newLead: AssignedLeadItem = {
+        ...mockAssignedLeads[0],
+        id: 'lead_new_01',
+        status: 'NEW',
+      };
+      vi.spyOn(apiClient, 'getAssignedContactRequests').mockResolvedValueOnce({
+        data: [newLead],
+        meta: { total: 1, page: 1, limit: 10, totalPages: 1 },
+      });
+      const updateStatusSpy = vi.spyOn(apiClient, 'updateContactRequestStatus').mockResolvedValueOnce({
+        id: 'lead_new_01',
+        listingId: 'listing_01',
+        buyerId: 'buyer_01',
+        assignedAgentId: 'user_agent_a',
+        message: null,
+        contactConsent: true,
+        status: 'IN_PROGRESS',
+        createdAt: '2026-11-06T08:00:00.000Z',
+      });
+
+      render(
+        <AppLocaleProvider locale="vi">
+          <AssignedLeadsTab />
+        </AppLocaleProvider>,
+      );
+
+      await waitFor(() => {
+        expect(screen.getByTestId('start-lead-btn-lead_new_01')).toBeDefined();
+      });
+
+      fireEvent.click(screen.getByTestId('start-lead-btn-lead_new_01'));
+
+      await waitFor(() => {
+        expect(updateStatusSpy).toHaveBeenCalledWith(
+          'lead_new_01',
+          'IN_PROGRESS',
+          undefined,
+        );
+      });
+    });
   });
 
   describe('5. Owner Listings & Resubmission (MyListingsTab)', () => {
@@ -479,6 +521,57 @@ describe('PHASE 2E-3 — Owner & Agent Workspaces Component Tests', () => {
 
       await waitFor(() => {
         expect(submitSpy).toHaveBeenCalledWith('listing_rejected_01');
+      });
+    });
+
+    it('opens pre-populated Edit Listing modal for REJECTED listing and saves via PATCH', async () => {
+      vi.spyOn(apiClient, 'getMyListings').mockResolvedValueOnce({
+        data: [
+          {
+            ...mockListings[0],
+            images: [{ id: 'img_1', url: '/api/uploads/existing-1.jpg', order: 0 }],
+          },
+        ],
+        meta: { total: 1, page: 1, limit: 10, totalPages: 1 },
+      });
+      const updateSpy = vi.spyOn(apiClient, 'updateListing').mockResolvedValueOnce({
+        ...mockListings[0],
+        title: 'Căn hộ chung cư cao cấp đã cập nhật',
+        images: [{ id: 'img_1', url: '/api/uploads/existing-1.jpg', order: 0 }],
+      });
+
+      render(
+        <AppLocaleProvider locale="vi">
+          <MyListingsTab />
+        </AppLocaleProvider>,
+      );
+
+      await waitFor(() => {
+        expect(screen.getByTestId('edit-listing-btn-listing_rejected_01')).toBeDefined();
+      });
+
+      fireEvent.click(screen.getByTestId('edit-listing-btn-listing_rejected_01'));
+
+      await waitFor(() => {
+        expect(screen.getByTestId('create-listing-modal')).toBeDefined();
+      });
+
+      const titleInput = screen.getByTestId('create-listing-title-input') as HTMLInputElement;
+      expect(titleInput.value).toBe('Căn hộ chung cư cao cấp D’Capitale Trần Duy Hưng');
+
+      fireEvent.change(titleInput, {
+        target: { value: 'Căn hộ chung cư cao cấp đã cập nhật' },
+      });
+      fireEvent.click(screen.getByTestId('create-listing-submit-btn'));
+
+      await waitFor(() => {
+        expect(updateSpy).toHaveBeenCalledWith(
+          'listing_rejected_01',
+          expect.objectContaining({
+            title: 'Căn hộ chung cư cao cấp đã cập nhật',
+            images: ['/api/uploads/existing-1.jpg'],
+          }),
+        );
       });
     });
   });

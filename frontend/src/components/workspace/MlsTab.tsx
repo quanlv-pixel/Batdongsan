@@ -6,7 +6,8 @@ import { useTranslations } from 'next-intl';
 import { useDictionary } from '@/i18n';
 import { apiClient } from '@/lib/api-client';
 import { localizeApiError } from '@/lib/i18n-errors';
-import { ReceivedMlsShareItem } from '@/types/workspace';
+import { ReceivedMlsShareItem, ReceivedMlsShareListing } from '@/types/workspace';
+import { CreateListingModal } from './CreateListingModal';
 import GrantMlsModal from './GrantMlsModal';
 
 interface MlsTabProps {
@@ -22,6 +23,8 @@ export function MlsTab({ locale }: MlsTabProps) {
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [isGrantModalOpen, setIsGrantModalOpen] = useState(false);
+  const [editingMlsListing, setEditingMlsListing] =
+    useState<ReceivedMlsShareListing | null>(null);
   const [actionSuccess, setActionSuccess] = useState<string | null>(null);
 
   const error = errorObj
@@ -243,6 +246,20 @@ export function MlsTab({ locale }: MlsTabProps) {
                         <span>{share.expiresAt ? formatDate(share.expiresAt) : t('noExpiry')}</span>
                       </div>
                     </div>
+
+                    {isManage && (
+                      <div className="mt-4 pt-3 border-t border-neutral-100 flex justify-end">
+                        <button
+                          type="button"
+                          onClick={() => setEditingMlsListing(listing)}
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-emerald-200 bg-emerald-50/70 text-emerald-800 text-xs font-semibold hover:bg-emerald-100 transition-colors"
+                          data-testid={`edit-mls-listing-btn-${listing.id}`}
+                        >
+                          <span className="material-symbols-outlined text-sm">edit</span>
+                          <span>{t('edit')}</span>
+                        </button>
+                      </div>
+                    )}
                   </div>
                 </div>
               </div>
@@ -286,6 +303,20 @@ export function MlsTab({ locale }: MlsTabProps) {
         }}
         locale={locale}
       />
+
+      {/* Modal to edit MANAGE-shared MLS listing */}
+      {editingMlsListing && (
+        <CreateListingModal
+          key={editingMlsListing.id}
+          isOpen={true}
+          initialListing={editingMlsListing}
+          onClose={() => setEditingMlsListing(null)}
+          onSuccess={() => {
+            setActionSuccess(t('updatedSuccess'));
+            void handlePageChange(page);
+          }}
+        />
+      )}
     </div>
   );
 }

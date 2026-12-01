@@ -14,6 +14,7 @@ import { QueryAdminListingsDto } from './dto/query-admin-listings.dto.js';
 import { ModerateListingDto } from './dto/moderate-listing.dto.js';
 import {
   ListingStatus,
+  MlsSharePermission,
   RentalPeriod,
   Role,
   TransactionType,
@@ -105,7 +106,8 @@ export class ListingsService {
 
   /**
    * PATCH /api/listings/:id
-   * Listing owner or ADMIN; only DRAFT/REJECTED listings are editable.
+   * Listing owner or ADMIN (for DRAFT/REJECTED listings),
+   * or an active AGENT with MLS MANAGE permission (for APPROVED listings).
    */
   async updateListing(
     id: string,
@@ -123,12 +125,33 @@ export class ListingsService {
 
       const isOwner = existing.ownerId === user.id;
       const isAdmin = user.role === Role.ADMIN;
-      if (!isOwner && !isAdmin) {
+      const activeManageShare =
+        !isOwner && !isAdmin && (tx as any).mlsShare
+          ? await (tx as any).mlsShare.findFirst({
+              where: {
+                listingId: id,
+                recipientId: user.id,
+                permission: MlsSharePermission.MANAGE,
+                revokedAt: null,
+                OR: [{ expiresAt: null }, { expiresAt: { gt: new Date() } }],
+              },
+              select: { id: true },
+            })
+          : null;
+      const hasMlsManage = Boolean(activeManageShare);
+
+      if (!isOwner && !isAdmin && !hasMlsManage) {
         throw new ForbiddenException('You do not have permission to edit this listing');
       }
 
-      // Only DRAFT or REJECTED listings can be edited
-      if (
+      // Owners/Admins edit DRAFT or REJECTED listings; MLS MANAGE co-brokers edit APPROVED listings
+      if (hasMlsManage) {
+        if (existing.status !== ListingStatus.APPROVED) {
+          throw new BadRequestException(
+            `MLS co-management edits require APPROVED status. Current status is ${existing.status}`,
+          );
+        }
+      } else if (
         existing.status !== ListingStatus.DRAFT &&
         existing.status !== ListingStatus.REJECTED
       ) {
@@ -171,14 +194,14 @@ export class ListingsService {
       }
 
       // ATOMIC WRITE-TIME ENFORCEMENT:
-      // Condition includes id, status (must still be DRAFT or REJECTED),
-      // and if user is not ADMIN, ownerId must still match.
-      // An edit racing with submission will find 0 matching rows and be rejected with 409 Conflict.
+      // Condition includes id, editable status, and ownership when editing as owner.
       const whereCondition: any = {
         id,
-        status: { in: [ListingStatus.DRAFT, ListingStatus.REJECTED] },
+        status: hasMlsManage
+          ? ListingStatus.APPROVED
+          : { in: [ListingStatus.DRAFT, ListingStatus.REJECTED] },
       };
-      if (!isAdmin) {
+      if (!isAdmin && !hasMlsManage) {
         whereCondition.ownerId = user.id;
       }
 
@@ -210,8 +233,29 @@ export class ListingsService {
         );
       }
 
+      if (dto.images !== undefined && (tx as any).listingImage) {
+        const sanitizedImages = dto.images
+          .map((url) => url.trim())
+          .filter((url) => url.length > 0);
+        await (tx as any).listingImage.deleteMany({ where: { listingId: id } });
+        if (sanitizedImages.length > 0) {
+          await (tx as any).listingImage.createMany({
+            data: sanitizedImages.map((url, index) => ({
+              listingId: id,
+              url,
+              order: index,
+            })),
+          });
+        }
+      }
+
       const updated = await tx.listing.findUnique({
         where: { id },
+        include: {
+          images: {
+            orderBy: { order: 'asc' },
+          },
+        },
       });
 
       return this.formatListing(updated!);

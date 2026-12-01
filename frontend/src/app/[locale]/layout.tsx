@@ -57,7 +57,7 @@ export default async function LocaleRootLayout({
         />
       </head>
       <body
-        className="font-sans antialiased bg-[#F8FAFC] text-[#142B4A] min-h-screen flex flex-col justify-between"
+        className="font-sans antialiased bg-[#F8FAFC] text-[#142B4A] min-h-screen flex flex-col justify-between pb-20 sm:pb-0"
         suppressHydrationWarning
       >
         <AppLocaleProvider locale={locale} messages={messages} prefixEnabled={true}>

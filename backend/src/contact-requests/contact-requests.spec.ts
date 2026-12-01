@@ -862,6 +862,11 @@ describe('ContactRequestsService Unit Tests (Phase 2D-2)', () => {
 
     it('ADMIN attempts NEW -> IN_PROGRESS through PATCH without assignment: rejected (400)', async () => {
       requestsStore.get(testReqId).status = ContactRequestStatus.NEW;
+      for (const a of assignmentsStore.values()) {
+        if (a.contactRequestId === testReqId) {
+          a.isActive = false;
+        }
+      }
       await expect(
         service.updateStatus(
           testReqId,
@@ -869,6 +874,17 @@ describe('ContactRequestsService Unit Tests (Phase 2D-2)', () => {
           { status: ContactRequestStatus.IN_PROGRESS },
         ),
       ).rejects.toThrow(BadRequestException);
+    });
+
+    it('Assigned agent can transition NEW -> IN_PROGRESS when active assignment exists (200)', async () => {
+      requestsStore.get(testReqId).status = ContactRequestStatus.NEW;
+
+      const res = await service.updateStatus(
+        testReqId,
+        { id: agentId, role: Role.AGENT },
+        { status: ContactRequestStatus.IN_PROGRESS },
+      );
+      expect(res.status).toBe(ContactRequestStatus.IN_PROGRESS);
     });
 
     it('ADMIN can reject a NEW unassigned request (200)', async () => {

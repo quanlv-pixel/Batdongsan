@@ -583,12 +583,18 @@
       "submittedSuccess": "Listing submitted successfully! Administrators will review it shortly.",
       "rejectionReasonTitle": "Rejection Reason:",
       "viewPublic": "View Public Listing",
+      "edit": "Edit",
+      "createdSuccess": "New listing created successfully!",
+      "updatedSuccess": "Listing updated successfully!",
       "shareMls": "Share on MLS",
       "updatedAt": "Updated:"
     },
     "createModal": {
       "title": "Create New Property Listing",
       "subtitle": "Provide property details to save as draft and submit for moderation",
+      "editTitle": "Edit Property Listing",
+      "editSubtitle": "Update property details and photos before saving",
+      "saveChanges": "Save Changes",
       "fieldTitle": "Listing Title",
       "fieldTitlePlaceholder": "E.g., Masteri Thảo Điền 2BR Luxury Riverfront Apartment",
       "fieldTransactionType": "Transaction Type",
@@ -656,6 +662,7 @@
       "email": "Email:",
       "message": "Client Message:",
       "interestedListing": "Interested Property:",
+      "actionStartProcessing": "Start Processing",
       "actionComplete": "Mark as Completed",
       "actionReject": "Reject Request",
       "rejectPromptTitle": "Rejection Reason:",
@@ -697,7 +704,9 @@
       "shareSuccess": "MLS listing share granted successfully!",
       "revokeShare": "Revoke Share",
       "revokeConfirm": "Are you sure you want to revoke this MLS share?",
-      "revokeSuccess": "MLS share revoked successfully!"
+      "revokeSuccess": "MLS share revoked successfully!",
+      "edit": "Edit",
+      "updatedSuccess": "MLS shared listing updated successfully!"
     },
     "inquiries": {
       "heading": "Received Inquiries",
@@ -780,7 +789,15 @@
       "assignedTo": "Handling Agent",
       "unassigned": "Unassigned",
       "status": "Status",
-      "historyModalTitle": "Request Assignment History"
+      "historyModalTitle": "Request Assignment History",
+      "requestFrom": "Request from:",
+      "forProperty": "for property:",
+      "selectAgentLabel": "Select Agent",
+      "noteLabel": "Note (optional)",
+      "selectNewAgentLabel": "Select New Agent",
+      "reassignReasonLabel": "Reassignment reason (required)",
+      "reopenReasonLabel": "Reopen reason (required)",
+      "cancel": "Cancel"
     },
     "users": {
       "title": "User Management & Role Permissions",

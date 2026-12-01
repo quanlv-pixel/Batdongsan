@@ -2,6 +2,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { NextRequest } from 'next/server';
 import { GET as getMyListingsHandler } from '@/app/api/listings/mine/route';
 import { POST as createListingHandler } from '@/app/api/listings/route';
+import { PATCH as updateListingHandler } from '@/app/api/listings/[id]/route';
 import { POST as submitListingHandler } from '@/app/api/listings/[id]/submit/route';
 import { GET as getAssignedLeadsHandler } from '@/app/api/contact-requests/assigned/route';
 import { GET as getForOwnedListingsHandler } from '@/app/api/contact-requests/for-owned-listings/route';
@@ -383,6 +384,64 @@ describe('BFF Workspace Route Handlers', () => {
       const data = await res.json();
       expect(data).toHaveLength(1);
       expect(data[0].id).toBe('usr_custom_agent');
+    });
+  });
+
+  describe('PATCH /api/listings/[id]', () => {
+    it('15. Requires session cookie, validates images, and forwards PATCH payload to backend', async () => {
+      mockCookieGet.mockReturnValueOnce(undefined);
+      const unauthReq = new NextRequest('http://localhost:3000/api/listings/lst_01', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title: 'Updated Listing Title' }),
+      });
+      const unauthRes = await updateListingHandler(unauthReq, {
+        params: Promise.resolve({ id: 'lst_01' }),
+      });
+      expect(unauthRes.status).toBe(401);
+
+      // Invalid image URL rejected at BFF
+      mockCookieGet.mockReturnValueOnce({ value: 'owner_jwt' });
+      const badImgReq = new NextRequest('http://localhost:3000/api/listings/lst_01', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ images: ['javascript:alert(1)'] }),
+      });
+      const badImgRes = await updateListingHandler(badImgReq, {
+        params: Promise.resolve({ id: 'lst_01' }),
+      });
+      expect(badImgRes.status).toBe(400);
+
+      // Valid update forwards cleanly
+      mockCookieGet.mockReturnValueOnce({ value: 'owner_jwt' });
+      vi.mocked(global.fetch).mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({ id: 'lst_01', title: 'Căn hộ đã cập nhật', images: [] }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } },
+        ),
+      );
+      const validReq = new NextRequest('http://localhost:3000/api/listings/lst_01', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          title: 'Căn hộ đã cập nhật',
+          priceVnd: '4900000000',
+          images: ['/api/uploads/photo-a.png'],
+        }),
+      });
+      const validRes = await updateListingHandler(validReq, {
+        params: Promise.resolve({ id: 'lst_01' }),
+      });
+      expect(validRes.status).toBe(200);
+      expect(global.fetch).toHaveBeenCalledWith(
+        expect.stringContaining('/api/listings/lst_01'),
+        expect.objectContaining({
+          method: 'PATCH',
+          headers: expect.objectContaining({
+            Authorization: 'Bearer owner_jwt',
+          }),
+        }),
+      );
     });
   });
 });

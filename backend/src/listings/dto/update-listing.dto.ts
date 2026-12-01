@@ -1,4 +1,6 @@
 import {
+  ArrayMaxSize,
+  IsArray,
   IsEnum,
   IsNumber,
   IsOptional,
@@ -91,4 +93,15 @@ export class UpdateListingDto {
   @Min(-180)
   @Max(180)
   longitude?: number;
+
+  @IsOptional()
+  @IsArray({ message: 'images must be an array of image URLs' })
+  @ArrayMaxSize(12, { message: 'Maximum 12 images allowed per listing' })
+  @IsString({ each: true, message: 'Each image URL must be a string' })
+  @MaxLength(1000, { each: true, message: 'Image URL must not exceed 1000 characters' })
+  @Matches(/^(\/api\/uploads\/[a-zA-Z0-9._-]+|https?:\/\/.+)$/, {
+    each: true,
+    message: 'Each image must be a valid uploaded path or http(s) URL',
+  })
+  images?: string[];
 }

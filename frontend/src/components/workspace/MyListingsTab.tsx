@@ -36,6 +36,7 @@ export function MyListingsTab({ userRole, locale: propLocale }: MyListingsTabPro
 
   // Modal controls
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
+  const [editingListing, setEditingListing] = useState<MyListingItem | null>(null);
   const [isShareModalOpen, setIsShareModalOpen] = useState(false);
   const [shareTargetListingId, setShareTargetListingId] = useState<string | undefined>();
   const [submittingListingId, setSubmittingListingId] = useState<string | null>(null);
@@ -386,6 +387,19 @@ export function MyListingsTab({ userRole, locale: propLocale }: MyListingsTabPro
                       </button>
                     )}
 
+                    {/* Edit Button for DRAFT or REJECTED Listings */}
+                    {canSubmit && (
+                      <button
+                        type="button"
+                        onClick={() => setEditingListing(item)}
+                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-slate-200 text-slate-700 font-medium hover:bg-slate-50 hover:text-[#0F766E] transition-colors"
+                        data-testid={`edit-listing-btn-${item.id}`}
+                      >
+                        <span className="material-symbols-outlined text-sm">edit</span>
+                        <span>{dict.Workspace.myListings.edit}</span>
+                      </button>
+                    )}
+
                     {/* Submit for Approval Action */}
                     {canSubmit && (
                       <button
@@ -423,9 +437,25 @@ export function MyListingsTab({ userRole, locale: propLocale }: MyListingsTabPro
         onClose={() => setIsCreateModalOpen(false)}
         onSuccess={(created) => {
           setListings((prev) => [created, ...prev]);
-          setActionNotice('Đã tạo tin đăng thành công!');
+          setActionNotice(dict.Workspace.myListings.createdSuccess);
         }}
       />
+
+      {/* Edit Listing Modal */}
+      {editingListing && (
+        <CreateListingModal
+          key={editingListing.id}
+          isOpen={true}
+          initialListing={editingListing}
+          onClose={() => setEditingListing(null)}
+          onSuccess={(updated) => {
+            setListings((prev) =>
+              prev.map((l) => (l.id === updated.id ? { ...l, ...updated } : l)),
+            );
+            setActionNotice(dict.Workspace.myListings.updatedSuccess);
+          }}
+        />
+      )}
 
       {/* Grant MLS Share Modal */}
       {isShareModalOpen && (

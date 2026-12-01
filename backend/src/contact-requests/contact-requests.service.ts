@@ -909,9 +909,11 @@ export class ContactRequestsService {
             throw new ForbiddenException('Only administrators can reject an unassigned request');
           }
         } else if (dto.status === ContactRequestStatus.IN_PROGRESS) {
-          throw new BadRequestException(
-            'Cannot transition from NEW to IN_PROGRESS via status update. Use the assignment workflow.',
-          );
+          if (request.assignments.length === 0) {
+            throw new BadRequestException(
+              'Cannot transition from NEW to IN_PROGRESS via status update. Use the assignment workflow.',
+            );
+          }
         } else {
           throw new BadRequestException(
             `Cannot transition directly from NEW to ${dto.status}`,

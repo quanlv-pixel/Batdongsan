@@ -9,6 +9,7 @@ import {
   CreateListingInput,
   MyListingItem,
   PropertyType,
+  ReceivedMlsShareListing,
   RentalPeriod,
   TransactionType,
 } from '@/types';
@@ -16,6 +17,7 @@ import {
 interface CreateListingModalProps {
   isOpen: boolean;
   onClose: () => void;
+  initialListing?: (MyListingItem | ReceivedMlsShareListing) | null;
   onSuccess: (newListing: MyListingItem) => void;
 }
 
@@ -51,23 +53,48 @@ const PROPERTY_TYPES: PropertyType[] = [
 export function CreateListingModal({
   isOpen,
   onClose,
+  initialListing = null,
   onSuccess,
 }: CreateListingModalProps) {
   const dict = useDictionary();
-  const [title, setTitle] = useState('');
-  const [transactionType, setTransactionType] = useState<TransactionType>('FOR_SALE');
-  const [rentalPeriod, setRentalPeriod] = useState<RentalPeriod>('MONTH');
-  const [propertyType, setPropertyType] = useState<PropertyType>('APARTMENT');
-  const [priceVnd, setPriceVnd] = useState('');
-  const [areaSqm, setAreaSqm] = useState('');
-  const [province, setProvince] = useState('TP. Hồ Chí Minh');
-  const [district, setDistrict] = useState('Quận 1');
-  const [ward, setWard] = useState('Phường Bến Nghé');
-  const [streetAddress, setStreetAddress] = useState('');
-  const [description, setDescription] = useState('');
+  const isEditMode = Boolean(initialListing);
+
+  const [title, setTitle] = useState(initialListing?.title ?? '');
+  const [transactionType, setTransactionType] = useState<TransactionType>(
+    initialListing?.transactionType ?? 'FOR_SALE',
+  );
+  const [rentalPeriod, setRentalPeriod] = useState<RentalPeriod>(
+    initialListing?.rentalPeriod ?? 'MONTH',
+  );
+  const [propertyType, setPropertyType] = useState<PropertyType>(
+    initialListing?.propertyType ?? 'APARTMENT',
+  );
+  const [priceVnd, setPriceVnd] = useState(initialListing?.priceVnd ?? '');
+  const [areaSqm, setAreaSqm] = useState(
+    initialListing?.areaSqm !== undefined ? String(initialListing.areaSqm) : '',
+  );
+  const [province, setProvince] = useState(
+    initialListing?.province ?? 'TP. Hồ Chí Minh',
+  );
+  const [district, setDistrict] = useState(initialListing?.district ?? 'Quận 1');
+  const [ward, setWard] = useState(
+    initialListing ? initialListing.ward ?? '' : 'Phường Bến Nghé',
+  );
+  const [streetAddress, setStreetAddress] = useState(
+    initialListing?.streetAddress ?? '',
+  );
+  const [description, setDescription] = useState(initialListing?.description ?? '');
   const [imageUrl, setImageUrl] = useState('');
   const [showUrlInput, setShowUrlInput] = useState(false);
-  const [photos, setPhotos] = useState<ListingPhotoItem[]>([]);
+  const [photos, setPhotos] = useState<ListingPhotoItem[]>(() =>
+    (initialListing?.images ?? []).map((img, idx) => ({
+      id: `existing_${img.id || idx}`,
+      previewUrl: img.url,
+      uploadedUrl: img.url,
+      isUploading: false,
+      name: img.url.split('/').pop() || `Ảnh ${idx + 1}`,
+    })),
+  );
   const [isDragging, setIsDragging] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [lightboxUrl, setLightboxUrl] = useState<string | null>(null);
@@ -381,17 +408,29 @@ export function CreateListingModal({
 
     setIsLoading(true);
     try {
-      const created = await apiClient.createListing(payload);
-      setTitle('');
-      setPriceVnd('');
-      setAreaSqm('');
-      setStreetAddress('');
-      setDescription('');
-      setPhotos([]);
-      setImageUrl('');
-      setUploadError(null);
-      onSuccess(created);
-      onClose();
+      if (isEditMode && initialListing) {
+        const updated = await apiClient.updateListing(initialListing.id, {
+          ...payload,
+          rentalPeriod: transactionType === 'FOR_RENT' ? rentalPeriod : null,
+          ward: ward.trim(),
+          streetAddress: streetAddress.trim(),
+          images: uploadedUrls,
+        });
+        onSuccess(updated);
+        onClose();
+      } else {
+        const created = await apiClient.createListing(payload);
+        setTitle('');
+        setPriceVnd('');
+        setAreaSqm('');
+        setStreetAddress('');
+        setDescription('');
+        setPhotos([]);
+        setImageUrl('');
+        setUploadError(null);
+        onSuccess(created);
+        onClose();
+      }
     } catch (err: unknown) {
       setErrorMessage(localizeApiError(err, dict, dict.Errors.loadListingsFailed));
     } finally {
@@ -415,10 +454,14 @@ export function CreateListingModal({
               id="create-listing-modal-title"
               className="text-lg font-bold text-[#142B4A]"
             >
-              {dict.Workspace.createModal.title}
+              {isEditMode
+                ? dict.Workspace.createModal.editTitle
+                : dict.Workspace.createModal.title}
             </h2>
             <p className="text-xs text-slate-500 mt-0.5">
-              {dict.Workspace.createModal.subtitle}
+              {isEditMode
+                ? dict.Workspace.createModal.editSubtitle
+                : dict.Workspace.createModal.subtitle}
             </p>
           </div>
           <button
@@ -944,7 +987,9 @@ export function CreateListingModal({
                   ? dict.Workspace.createModal.uploadingImages
                   : isLoading
                     ? dict.Workspace.createModal.saving
-                    : dict.Workspace.createModal.submitDraft}
+                    : isEditMode
+                      ? dict.Workspace.createModal.saveChanges
+                      : dict.Workspace.createModal.submitDraft}
               </span>
             </button>
           </div>

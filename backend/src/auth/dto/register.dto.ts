@@ -1,4 +1,12 @@
-import { IsEmail, IsEnum, IsNotEmpty, IsOptional, IsString, MinLength } from 'class-validator';
+import {
+  IsEmail,
+  IsEnum,
+  IsNotEmpty,
+  IsOptional,
+  IsString,
+  MaxLength,
+  MinLength,
+} from 'class-validator';
 import { RegistrationIntent } from '../../generated/prisma/enums.js';
 
 export class RegisterDto {
@@ -13,6 +21,11 @@ export class RegisterDto {
   @IsString({ message: 'Full name must be a string' })
   @IsNotEmpty({ message: 'Full name is required' })
   fullName!: string;
+
+  @IsOptional()
+  @IsString({ message: 'Phone must be a string' })
+  @MaxLength(30, { message: 'Phone must not exceed 30 characters' })
+  phone?: string;
 
   @IsOptional()
   @IsEnum(RegistrationIntent, {

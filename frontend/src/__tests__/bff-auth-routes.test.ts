@@ -389,7 +389,7 @@ describe('BFF Authentication Route Handlers Tests', () => {
       expect(res.status).toBe(201);
       expect(data).toEqual(mockResponseUser);
 
-      // Verify that fetch was called ONLY with the 4 whitelisted fields
+      // Verify that fetch was called ONLY with whitelisted fields (role/id/isActive/confirmPassword stripped, optional phone kept)
       expect(global.fetch).toHaveBeenCalledWith(
         expect.stringContaining('/api/auth/register'),
         expect.objectContaining({
@@ -398,6 +398,7 @@ describe('BFF Authentication Route Handlers Tests', () => {
             email: 'new@example.com',
             password: 'password123',
             fullName: 'New User',
+            phone: '0901234567',
             registrationIntent: 'OWNER',
           }),
         }),

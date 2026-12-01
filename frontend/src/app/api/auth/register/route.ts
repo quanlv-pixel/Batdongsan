@@ -11,12 +11,17 @@ export async function POST(request: Request) {
       email: string;
       password: string;
       fullName: string;
+      phone?: string;
       registrationIntent?: string;
     } = {
       email: body.email,
       password: body.password,
       fullName: body.fullName,
     };
+
+    if (typeof body.phone === 'string' && body.phone.trim().length > 0) {
+      payload.phone = body.phone.trim();
+    }
 
     if (body.registrationIntent) {
       payload.registrationIntent = body.registrationIntent;

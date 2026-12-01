@@ -454,11 +454,14 @@ export function AdminRequestsTab({ locale }: AdminRequestsTabProps) {
           <div className="bg-white rounded-xl shadow-xl max-w-md w-full p-6 space-y-4">
             <h3 className="text-lg font-bold text-neutral-900">{t('assignModalTitle')}</h3>
             <p className="text-xs text-neutral-600">
-              Yêu cầu từ: <strong className="text-neutral-800">{assigningRequest.buyer.fullName}</strong> cho tin: <em className="text-neutral-800">{assigningRequest.listing.title}</em>
+              {t('requestFrom')}{' '}
+              <strong className="text-neutral-800">{assigningRequest.buyer.fullName}</strong>{' '}
+              {t('forProperty')}{' '}
+              <em className="text-neutral-800">{assigningRequest.listing.title}</em>
             </p>
 
             <div className="space-y-1">
-              <label className="text-xs font-semibold text-neutral-700">Chọn môi giới</label>
+              <label className="text-xs font-semibold text-neutral-700">{t('selectAgentLabel')}</label>
               <select
                 data-testid="agent-select"
                 value={selectedAgentId}
@@ -474,7 +477,7 @@ export function AdminRequestsTab({ locale }: AdminRequestsTabProps) {
             </div>
 
             <div className="space-y-1">
-              <label className="text-xs font-semibold text-neutral-700">Ghi chú (tùy chọn)</label>
+              <label className="text-xs font-semibold text-neutral-700">{t('noteLabel')}</label>
               <textarea
                 value={assignmentNote}
                 onChange={(e) => setAssignmentNote(e.target.value)}
@@ -495,7 +498,7 @@ export function AdminRequestsTab({ locale }: AdminRequestsTabProps) {
                 disabled={isSubmittingAssign}
                 className="px-4 py-2 text-xs font-medium text-neutral-600 hover:bg-neutral-100 rounded-lg transition-colors"
               >
-                Hủy bỏ
+                {t('cancel')}
               </button>
               <button
                 type="button"
@@ -518,7 +521,7 @@ export function AdminRequestsTab({ locale }: AdminRequestsTabProps) {
             <h3 className="text-lg font-bold text-neutral-900">{t('reassignModalTitle')}</h3>
 
             <div className="space-y-1">
-              <label className="text-xs font-semibold text-neutral-700">Chọn môi giới mới</label>
+              <label className="text-xs font-semibold text-neutral-700">{t('selectNewAgentLabel')}</label>
               <select
                 data-testid="agent-select"
                 value={newAgentId}
@@ -534,7 +537,7 @@ export function AdminRequestsTab({ locale }: AdminRequestsTabProps) {
             </div>
 
             <div className="space-y-1">
-              <label className="text-xs font-semibold text-neutral-700">Lý do chuyển giao (bắt buộc)</label>
+              <label className="text-xs font-semibold text-neutral-700">{t('reassignReasonLabel')}</label>
               <textarea
                 data-testid="reason-input"
                 value={reassignReason}
@@ -556,7 +559,7 @@ export function AdminRequestsTab({ locale }: AdminRequestsTabProps) {
                 disabled={isSubmittingReassign}
                 className="px-4 py-2 text-xs font-medium text-neutral-600 hover:bg-neutral-100 rounded-lg transition-colors"
               >
-                Hủy bỏ
+                {t('cancel')}
               </button>
               <button
                 type="button"
@@ -579,7 +582,7 @@ export function AdminRequestsTab({ locale }: AdminRequestsTabProps) {
             <h3 className="text-lg font-bold text-neutral-900">{t('reopenModalTitle')}</h3>
 
             <div className="space-y-1">
-              <label className="text-xs font-semibold text-neutral-700">Lý do mở lại yêu cầu (bắt buộc)</label>
+              <label className="text-xs font-semibold text-neutral-700">{t('reopenReasonLabel')}</label>
               <textarea
                 data-testid="reason-input"
                 value={reopenReason}
@@ -601,7 +604,7 @@ export function AdminRequestsTab({ locale }: AdminRequestsTabProps) {
                 disabled={isSubmittingReopen}
                 className="px-4 py-2 text-xs font-medium text-neutral-600 hover:bg-neutral-100 rounded-lg transition-colors"
               >
-                Hủy bỏ
+                {t('cancel')}
               </button>
               <button
                 type="button"

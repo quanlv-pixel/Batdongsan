@@ -170,10 +170,11 @@ describe('RegisterPage Component Tests', () => {
       fireEvent.click(screen.getByRole('button', { name: /Tạo tài khoản/i }));
     });
 
-    // Strict validation: verify phone and confirmPassword are NOT sent to backend!
+    // Verify phone is included when filled while confirmPassword is never sent
     expect(mockRegister).toHaveBeenCalledWith({
       fullName: 'New User',
       email: 'newuser@example.com',
+      phone: '0912345678',
       password: 'password123',
       registrationIntent: 'OWNER',
     });

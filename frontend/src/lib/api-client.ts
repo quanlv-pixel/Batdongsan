@@ -16,6 +16,7 @@ import {
   GrantMlsShareInput,
   ReceivedMlsShareItem,
   MlsAgentOption,
+  UpdateListingInput,
   AdminListingsResponse,
   AdminListingItem,
   ModerationLogItem,
@@ -201,6 +202,19 @@ class ApiClient {
       method: 'POST',
       body: JSON.stringify(data),
     });
+  }
+
+  public async updateListing(
+    id: string,
+    data: UpdateListingInput,
+  ): Promise<MyListingItem> {
+    return this.request<MyListingItem>(
+      `/api/listings/${encodeURIComponent(id)}`,
+      {
+        method: 'PATCH',
+        body: JSON.stringify(data),
+      },
+    );
   }
 
   public async uploadListingImages(

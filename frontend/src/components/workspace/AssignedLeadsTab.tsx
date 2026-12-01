@@ -406,6 +406,20 @@ export function AssignedLeadsTab({ locale: propLocale }: AssignedLeadsTabProps =
                       </div>
                     ) : (
                       <>
+                        {item.status === 'NEW' && (
+                          <button
+                            type="button"
+                            onClick={() => handleUpdateStatus(item.id, 'IN_PROGRESS')}
+                            disabled={isProcessing}
+                            className="px-3.5 py-1.5 rounded-lg border border-teal-200 bg-teal-50/70 text-[#0F766E] text-xs font-semibold hover:bg-teal-100 transition-colors disabled:opacity-50 flex items-center gap-1.5"
+                            data-testid={`start-lead-btn-${item.id}`}
+                          >
+                            <span className="material-symbols-outlined text-sm">
+                              play_arrow
+                            </span>
+                            <span>{dict.Workspace.leads.actionStartProcessing}</span>
+                          </button>
+                        )}
                         <button
                           type="button"
                           onClick={() => setRejectingLeadId(item.id)}

@@ -77,6 +77,7 @@ describe('AuthModule Unit Tests', () => {
           id: newUser.id,
           email: newUser.email,
           fullName: newUser.fullName,
+          phone: newUser.phone ?? null,
           role: newUser.role,
           registrationIntent: newUser.registrationIntent,
           createdAt: newUser.createdAt,
@@ -181,11 +182,12 @@ describe('AuthModule Unit Tests', () => {
       expect(adminAttempt.role).toBe(Role.BUYER);
     });
 
-    it('should allow registering multiple distinct accounts with the same email', async () => {
+    it('should allow registering multiple distinct accounts with the same email and persist optional phone', async () => {
       const first = await authService.register({
         email: 'shared@gmail.com',
         password: 'Password123!',
         fullName: 'Tài Khoản Người Mua',
+        phone: ' 0901234567 ',
         registrationIntent: RegistrationIntent.BUYER,
       });
 
@@ -199,6 +201,8 @@ describe('AuthModule Unit Tests', () => {
       expect(first.id).not.toBe(second.id);
       expect(first.email).toBe('shared@gmail.com');
       expect(second.email).toBe('shared@gmail.com');
+      expect(first.phone).toBe('0901234567');
+      expect(second.phone).toBeNull();
       expect(first.role).toBe(Role.BUYER);
       expect(second.role).toBe(Role.AGENT);
     });

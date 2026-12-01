@@ -583,12 +583,18 @@
       "submittedSuccess": "Đã gửi duyệt tin đăng thành công! Quản trị viên sẽ kiểm duyệt trong thời gian sớm nhất.",
       "rejectionReasonTitle": "Lý do từ chối kiểm duyệt:",
       "viewPublic": "Xem tin công khai",
+      "edit": "Chỉnh sửa",
+      "createdSuccess": "Đã tạo tin đăng thành công!",
+      "updatedSuccess": "Đã cập nhật tin đăng thành công!",
       "shareMls": "Chia sẻ MLS",
       "updatedAt": "Cập nhật:"
     },
     "createModal": {
       "title": "Đăng tin bất động sản mới",
       "subtitle": "Nhập đầy đủ thông tin để lưu nháp và gửi ban quản trị kiểm duyệt",
+      "editTitle": "Chỉnh sửa tin bất động sản",
+      "editSubtitle": "Cập nhật thông tin và hình ảnh bất động sản trước khi lưu lại",
+      "saveChanges": "Lưu thay đổi",
       "fieldTitle": "Tiêu đề tin đăng",
       "fieldTitlePlaceholder": "VD: Căn hộ cao cấp 2PN view sông Masteri Thảo Điền",
       "fieldTransactionType": "Hình thức giao dịch",
@@ -656,6 +662,7 @@
       "email": "Email:",
       "message": "Lời nhắn từ khách:",
       "interestedListing": "Tin đăng quan tâm:",
+      "actionStartProcessing": "Bắt đầu xử lý",
       "actionComplete": "Đánh dấu hoàn thành",
       "actionReject": "Từ chối yêu cầu",
       "rejectPromptTitle": "Lý do từ chối xử lý:",
@@ -697,7 +704,9 @@
       "shareSuccess": "Chia sẻ tin đăng MLS thành công!",
       "revokeShare": "Thu hồi quyền chia sẻ",
       "revokeConfirm": "Bạn có chắc chắn muốn thu hồi quyền chia sẻ này không?",
-      "revokeSuccess": "Đã thu hồi chia sẻ MLS thành công!"
+      "revokeSuccess": "Đã thu hồi chia sẻ MLS thành công!",
+      "edit": "Chỉnh sửa",
+      "updatedSuccess": "Đã cập nhật tin chia sẻ MLS thành công!"
     },
     "inquiries": {
       "heading": "Yêu cầu tư vấn nhận được",
@@ -780,7 +789,15 @@
       "assignedTo": "Môi giới phụ trách",
       "unassigned": "Chưa phân công",
       "status": "Trạng thái",
-      "historyModalTitle": "Lịch sử phân công yêu cầu"
+      "historyModalTitle": "Lịch sử phân công yêu cầu",
+      "requestFrom": "Yêu cầu từ:",
+      "forProperty": "cho tin:",
+      "selectAgentLabel": "Chọn môi giới",
+      "noteLabel": "Ghi chú (tùy chọn)",
+      "selectNewAgentLabel": "Chọn môi giới mới",
+      "reassignReasonLabel": "Lý do chuyển giao (bắt buộc)",
+      "reopenReasonLabel": "Lý do mở lại yêu cầu (bắt buộc)",
+      "cancel": "Hủy bỏ"
     },
     "users": {
       "title": "Quản lý người dùng & Phân quyền vai trò",
