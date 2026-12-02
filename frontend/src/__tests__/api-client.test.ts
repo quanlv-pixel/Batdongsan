@@ -188,4 +188,41 @@ describe('ApiClient Unit Tests', () => {
       }),
     );
   });
+
+  it('10. getContactRequestAssignments: unwraps assignments array from backend envelope', async () => {
+    const mockAssignments = [
+      {
+        id: 'asgn_1',
+        agentId: 'ag_1',
+        agent: {
+          id: 'ag_1',
+          fullName: 'Agent Vu',
+          email: 'vu@test.com',
+          phone: '0901234567',
+        },
+        isActive: true,
+        assignedAt: '2026-03-01T10:00:00.000Z',
+        releasedAt: null,
+      },
+    ];
+
+    global.fetch = vi.fn().mockResolvedValueOnce({
+      ok: true,
+      status: 200,
+      headers: new Headers({ 'content-type': 'application/json' }),
+      json: async () => ({
+        contactRequestId: 'req_1',
+        assignments: mockAssignments,
+      }),
+    } as unknown as Response);
+
+    const res = await apiClient.getContactRequestAssignments('req_1');
+    expect(Array.isArray(res)).toBe(true);
+    expect(res).toHaveLength(1);
+    expect(res).toEqual(mockAssignments);
+    expect(fetch).toHaveBeenCalledWith(
+      '/api/admin/requests/req_1/assignments',
+      expect.objectContaining({ method: 'GET' }),
+    );
+  });
 });
