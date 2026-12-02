@@ -91,7 +91,7 @@ export function Navbar() {
           >
             {dict.Navbar.forRent}
           </Link>
-          {isAuthenticated && user && user.role !== 'BUYER' && (
+          {isAuthenticated && user && (user.role === 'OWNER' || user.role === 'AGENT') && (
             <Link
               href={localizeHref('/quan-ly')}
               className="text-sm font-semibold text-[#0F766E] hover:text-[#0D655E] transition-colors flex items-center gap-1"
@@ -200,7 +200,7 @@ export function Navbar() {
           >
             {dict.Navbar.forRent}
           </Link>
-          {isAuthenticated && user && user.role !== 'BUYER' && (
+          {isAuthenticated && user && (user.role === 'OWNER' || user.role === 'AGENT') && (
             <Link
               href={localizeHref('/quan-ly')}
               onClick={() => setIsMenuOpen(false)}

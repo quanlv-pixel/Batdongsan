@@ -19,13 +19,18 @@ export default function WorkspacePageClient({ locale }: WorkspacePageClientProps
   const t = useTranslations('Workspace');
 
   useEffect(() => {
-    if (!isLoading && !isAuthenticated) {
+    if (isLoading) return;
+    if (!isAuthenticated) {
       const currentUrl = searchParams.toString()
         ? `${pathname}?${searchParams.toString()}`
         : pathname;
       router.replace(`/${locale}/login?returnTo=${encodeURIComponent(currentUrl)}`);
+      return;
     }
-  }, [isLoading, isAuthenticated, router, pathname, searchParams, locale]);
+    if (user?.role === 'ADMIN') {
+      router.replace(`/${locale}/admin`);
+    }
+  }, [isLoading, isAuthenticated, user, router, pathname, searchParams, locale]);
 
   if (isLoading) {
     return (
@@ -37,6 +42,10 @@ export default function WorkspacePageClient({ locale }: WorkspacePageClientProps
 
   if (!isAuthenticated || !user) {
     return null; // Will redirect in useEffect
+  }
+
+  if (user.role === 'ADMIN') {
+    return null; // Admins use the dedicated admin portal; redirected in useEffect
   }
 
   if (user.role === 'BUYER') {

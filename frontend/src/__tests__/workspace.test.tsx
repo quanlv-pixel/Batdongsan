@@ -101,6 +101,29 @@ describe('PHASE 2E-3 — Owner & Agent Workspaces Component Tests', () => {
       );
     });
 
+    it('redirects ADMIN user to the admin portal and does not render workspace tabs', () => {
+      mockAuthState = {
+        user: {
+          id: 'user_admin_01',
+          fullName: 'Quản trị viên Hệ thống',
+          email: 'admin@example.test',
+          role: 'ADMIN',
+        },
+        isAuthenticated: true,
+        isLoading: false,
+      };
+
+      render(
+        <AppLocaleProvider locale="vi">
+          <WorkspacePageClient locale="vi" />
+        </AppLocaleProvider>,
+      );
+
+      expect(mockReplace).toHaveBeenCalledWith('/vi/admin');
+      expect(screen.queryByTestId('tab-my-listings')).toBeNull();
+      expect(screen.queryByTestId('buyer-access-notice')).toBeNull();
+    });
+
     it('displays access restriction notice for BUYER role', () => {
       mockAuthState = {
         user: {

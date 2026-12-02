@@ -1,6 +1,6 @@
 import React from 'react';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { render, screen, act } from '@testing-library/react';
+import { render, screen, act, fireEvent } from '@testing-library/react';
 import { Navbar } from '@/components/common/Navbar';
 import * as AuthContextModule from '@/context/AuthContext';
 import { User } from '@/types';
@@ -84,6 +84,7 @@ describe('Navbar Component Tests', () => {
     render(<Navbar />);
 
     expect(screen.getAllByText('Chủ nhà').length).toBeGreaterThan(0);
+    expect(screen.getByTestId('navbar-workspace-link')).toBeDefined();
   });
 
   it('4. AGENT state: displays "Môi giới" badge', () => {
@@ -107,6 +108,7 @@ describe('Navbar Component Tests', () => {
     render(<Navbar />);
 
     expect(screen.getAllByText('Môi giới').length).toBeGreaterThan(0);
+    expect(screen.getByTestId('navbar-workspace-link')).toBeDefined();
   });
 
   it('5. ADMIN state: displays "Quản trị viên" badge', () => {
@@ -236,5 +238,11 @@ describe('Navbar Component Tests', () => {
     expect(adminLink.getAttribute('href')).toBe('/admin');
     expect(screen.queryByTestId('mobile-navbar-admin-link')).toBeNull();
     expect(screen.getAllByText('Quản trị')).toHaveLength(1);
+    expect(screen.queryByTestId('navbar-workspace-link')).toBeNull();
+    expect(screen.queryByText('Quản lý')).toBeNull();
+
+    fireEvent.click(screen.getByTestId('mobile-menu-toggle'));
+    expect(screen.queryByTestId('mobile-navbar-workspace-link')).toBeNull();
+    expect(screen.getByTestId('mobile-navbar-admin-link')).toBeDefined();
   });
 });

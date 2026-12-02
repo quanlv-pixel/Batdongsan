@@ -31,7 +31,7 @@ export function WorkspaceLayout({ user, locale }: WorkspaceLayoutProps) {
     {
       key: 'my-listings',
       label: t('tabs.myListings'),
-      allowedRoles: ['OWNER', 'AGENT', 'ADMIN'],
+      allowedRoles: ['OWNER', 'AGENT'],
       icon: (active: boolean) => (
         <svg
           className={`w-5 h-5 mr-2 ${active ? 'text-primary-600' : 'text-neutral-400 group-hover:text-neutral-500'}`}
@@ -46,7 +46,7 @@ export function WorkspaceLayout({ user, locale }: WorkspaceLayoutProps) {
     {
       key: 'leads',
       label: t('tabs.leads'),
-      allowedRoles: ['AGENT', 'ADMIN'],
+      allowedRoles: ['AGENT'],
       icon: (active: boolean) => (
         <svg
           className={`w-5 h-5 mr-2 ${active ? 'text-primary-600' : 'text-neutral-400 group-hover:text-neutral-500'}`}
@@ -61,7 +61,7 @@ export function WorkspaceLayout({ user, locale }: WorkspaceLayoutProps) {
     {
       key: 'mls',
       label: t('tabs.mls'),
-      allowedRoles: ['AGENT', 'ADMIN'],
+      allowedRoles: ['AGENT'],
       icon: (active: boolean) => (
         <svg
           className={`w-5 h-5 mr-2 ${active ? 'text-primary-600' : 'text-neutral-400 group-hover:text-neutral-500'}`}
@@ -76,7 +76,7 @@ export function WorkspaceLayout({ user, locale }: WorkspaceLayoutProps) {
     {
       key: 'inquiries',
       label: t('tabs.inquiries'),
-      allowedRoles: ['OWNER', 'AGENT', 'ADMIN'],
+      allowedRoles: ['OWNER', 'AGENT'],
       icon: (active: boolean) => (
         <svg
           className={`w-5 h-5 mr-2 ${active ? 'text-primary-600' : 'text-neutral-400 group-hover:text-neutral-500'}`}
