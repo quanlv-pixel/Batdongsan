@@ -221,10 +221,14 @@ describe('BFF Admin Route Handlers', () => {
     });
 
     it('9. GET /api/admin/requests/[id]/assignments forwards history call', async () => {
+      const mockEnvelope = {
+        contactRequestId: 'req_1',
+        assignments: [{ id: 'asgn_1' }],
+      };
       mockCookieGet.mockReturnValue({ value: 'admin_jwt' });
       vi.mocked(global.fetch).mockResolvedValueOnce(
         new Response(
-          JSON.stringify([{ id: 'asgn_1' }]),
+          JSON.stringify(mockEnvelope),
           { status: 200 },
         ),
       );
@@ -235,6 +239,7 @@ describe('BFF Admin Route Handlers', () => {
       });
 
       expect(res.status).toBe(200);
+      expect(await res.json()).toEqual(mockEnvelope);
       expect(global.fetch).toHaveBeenCalledWith(
         expect.stringContaining('/api/contact-requests/req_1/assignments'),
         expect.anything(),
