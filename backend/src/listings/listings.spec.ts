@@ -230,8 +230,9 @@ describe('ListingsModule Unit & HTTP Flow Tests (Phase 2C)', () => {
         return (
           mlsSharesStore.find((share) => {
             if (where.listingId && share.listingId !== where.listingId) return false;
-            if (where.recipientId && share.recipientId !== where.recipientId) return false;
+            if (where.receivedById && share.receivedById !== where.receivedById) return false;
             if (where.permission && share.permission !== where.permission) return false;
+            if (where.isActive !== undefined && share.isActive !== where.isActive) return false;
             if (where.revokedAt === null && share.revokedAt !== null) return false;
             if (where.OR && share.expiresAt && share.expiresAt <= new Date()) return false;
             return true;
@@ -579,8 +580,9 @@ describe('ListingsModule Unit & HTTP Flow Tests (Phase 2C)', () => {
       mlsSharesStore.push({
         id: 'share_manage_01',
         listingId: created.id,
-        recipientId: 'usr_agent_01',
+        receivedById: 'usr_agent_01',
         permission: 'MANAGE',
+        isActive: true,
         revokedAt: null,
         expiresAt: null,
       });
@@ -593,7 +595,18 @@ describe('ListingsModule Unit & HTTP Flow Tests (Phase 2C)', () => {
       expect(managed.title).toBe('Biệt thự MLS MANAGE đã cập nhật giá mới');
       expect(managed.priceVnd).toBe('23500000000');
 
+      // Inactive/revoked MANAGE share -> 403 Forbidden
+      mlsSharesStore[0].isActive = false;
+      await expect(
+        listingsService.updateListing(
+          created.id,
+          { id: 'usr_agent_01', role: Role.AGENT },
+          { title: 'Không thể sửa khi đã thu hồi chia sẻ' },
+        ),
+      ).rejects.toThrow(ForbiddenException);
+
       // Switch to VIEW-only -> 403 Forbidden
+      mlsSharesStore[0].isActive = true;
       mlsSharesStore[0].permission = 'VIEW';
       await expect(
         listingsService.updateListing(

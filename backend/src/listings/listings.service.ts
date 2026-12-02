@@ -126,12 +126,13 @@ export class ListingsService {
       const isOwner = existing.ownerId === user.id;
       const isAdmin = user.role === Role.ADMIN;
       const activeManageShare =
-        !isOwner && !isAdmin && (tx as any).mlsShare
-          ? await (tx as any).mlsShare.findFirst({
+        !isOwner && !isAdmin && tx.mlsShare
+          ? await tx.mlsShare.findFirst({
               where: {
                 listingId: id,
-                recipientId: user.id,
+                receivedById: user.id,
                 permission: MlsSharePermission.MANAGE,
+                isActive: true,
                 revokedAt: null,
                 OR: [{ expiresAt: null }, { expiresAt: { gt: new Date() } }],
               },
