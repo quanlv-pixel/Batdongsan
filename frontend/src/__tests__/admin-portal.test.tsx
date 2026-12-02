@@ -395,6 +395,66 @@ describe('PHASE 2E-4 — Admin Portal Component Tests', () => {
         });
       });
     });
+
+    it('opens assignment history modal and displays assignment entries', async () => {
+      vi.spyOn(apiClient, 'getAdminContactRequests').mockResolvedValue({
+        data: [mockRequest],
+        meta: { page: 1, limit: 50, total: 1, totalPages: 1 },
+      });
+      vi.spyOn(apiClient, 'getAdminAgents').mockResolvedValue([
+        { id: 'ag_1', fullName: 'Agent Vu', email: 'vu@test.com' },
+      ]);
+      vi.spyOn(apiClient, 'getContactRequestAssignments').mockResolvedValue([
+        {
+          id: 'asgn_1',
+          contactRequestId: 'req_1',
+          agentId: 'ag_1',
+          agent: {
+            id: 'ag_1',
+            fullName: 'Agent Vu',
+            email: 'vu@test.com',
+            phone: '0901111111',
+          },
+          isActive: false,
+          assignedAt: '2026-03-01T08:00:00.000Z',
+          releasedAt: '2026-03-01T09:00:00.000Z',
+        },
+        {
+          id: 'asgn_2',
+          contactRequestId: 'req_1',
+          agentId: 'ag_2',
+          agent: {
+            id: 'ag_2',
+            fullName: 'Agent Lan',
+            email: 'lan@test.com',
+            phone: '0902222222',
+          },
+          isActive: true,
+          assignedAt: '2026-03-01T09:05:00.000Z',
+          releasedAt: null,
+        },
+      ]);
+
+      render(
+        <AppLocaleProvider locale="vi">
+          <AdminRequestsTab locale="vi" />
+        </AppLocaleProvider>,
+      );
+
+      await waitFor(() => {
+        expect(screen.getByText('Phạm Thị Mua')).toBeDefined();
+      });
+
+      fireEvent.click(screen.getByTestId('history-btn-req_1'));
+
+      await waitFor(() => {
+        expect(screen.getByText('Lịch sử phân công yêu cầu')).toBeDefined();
+        expect(screen.getByText('Agent Vu (vu@test.com)')).toBeDefined();
+        expect(screen.getByText('Agent Lan (lan@test.com)')).toBeDefined();
+        expect(screen.getByText('Đã chuyển giao')).toBeDefined();
+        expect(screen.getByText('Đang phụ trách')).toBeDefined();
+      });
+    });
   });
 
   // ─────────────────────────────────────────────────────────────
