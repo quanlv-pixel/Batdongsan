@@ -467,10 +467,14 @@ class ApiClient {
   public async getContactRequestAssignments(
     id: string,
   ): Promise<RequestAssignmentHistoryItem[]> {
-    return this.request<RequestAssignmentHistoryItem[]>(
+    const res = await this.request<{
+      contactRequestId: string;
+      assignments: RequestAssignmentHistoryItem[];
+    }>(
       `/api/admin/requests/${encodeURIComponent(id)}/assignments`,
       { method: 'GET' },
     );
+    return res.assignments;
   }
 
   public async getAdminUsers(params?: {
