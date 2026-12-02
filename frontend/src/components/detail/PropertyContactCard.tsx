@@ -300,24 +300,26 @@ export function PropertyContactCard({ listing }: PropertyContactCardProps) {
           </form>
         )}
 
-        {/* Secondary Action: Schedule Visit */}
-        <div className="mt-3">
-          <button
-            type="button"
-            onClick={() => setScheduleNotice((prev) => !prev)}
-            className="w-full py-2.5 px-4 rounded-lg border border-slate-200 bg-white text-slate-700 text-xs font-medium hover:border-[#0F766E] hover:text-[#0F766E] transition-all flex items-center justify-center gap-2"
-          >
-            <span className="material-symbols-outlined text-base">
-              calendar_month
-            </span>
-            <span>{dict.PropertyDetail.contact.scheduleVisit}</span>
-          </button>
-          {scheduleNotice && (
-            <div className="mt-2 p-2.5 rounded-lg bg-slate-50 border border-slate-200 text-[11px] text-slate-600 leading-relaxed">
-              {dict.PropertyDetail.contact.scheduleVisitNotice}
-            </div>
-          )}
-        </div>
+        {/* Secondary Action: Schedule Visit (hidden for ADMIN) */}
+        {!isAdmin && (
+          <div className="mt-3">
+            <button
+              type="button"
+              onClick={() => setScheduleNotice((prev) => !prev)}
+              className="w-full py-2.5 px-4 rounded-lg border border-slate-200 bg-white text-slate-700 text-xs font-medium hover:border-[#0F766E] hover:text-[#0F766E] transition-all flex items-center justify-center gap-2"
+            >
+              <span className="material-symbols-outlined text-base">
+                calendar_month
+              </span>
+              <span>{dict.PropertyDetail.contact.scheduleVisit}</span>
+            </button>
+            {scheduleNotice && (
+              <div className="mt-2 p-2.5 rounded-lg bg-slate-50 border border-slate-200 text-[11px] text-slate-600 leading-relaxed">
+                {dict.PropertyDetail.contact.scheduleVisitNotice}
+              </div>
+            )}
+          </div>
+        )}
 
         {/* Privacy Shield Guarantee Box */}
         <div className="mt-5 p-3 rounded-lg bg-slate-50 border border-slate-100 flex items-start gap-2.5 text-xs text-slate-500">

@@ -452,6 +452,9 @@ describe('PHASE 2E-2C — Property Detail & Contact Requests', () => {
       expect(
         screen.queryByRole('button', { name: /Gửi yêu cầu liên hệ/i }),
       ).toBeNull();
+      expect(
+        screen.queryByRole('button', { name: /Đặt lịch xem nhà/i }),
+      ).toBeNull();
     });
 
     it('allows authenticated buyer to submit contact request with consent', async () => {
