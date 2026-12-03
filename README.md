@@ -6,6 +6,13 @@ Hệ thống thông tin bất động sản (Mua bán & Cho thuê) xây dựng t
 
 ## 1. Kiến trúc & Công nghệ
 
+```mermaid
+flowchart LR
+    Browser["Browser<br/>(Next.js UI)"] -->|"HTTPS + HttpOnly Cookie<br/>(batdongsan_session)"| BFF["Next.js BFF<br/>(/api/* Route Handlers)"]
+    BFF -->|"Authorization: Bearer JWT<br/>(BACKEND_API_URL)"| API["NestJS Backend API<br/>(RBAC + ValidationPipe)"]
+    API -->|"Prisma 7 (@prisma/adapter-pg)"| DB[("PostgreSQL 16")]
+```
+
 | Thành phần | Công nghệ chính | Ghi chú |
 | :--- | :--- | :--- |
 | **Frontend (`frontend/`)** | Next.js `16.4.6` (App Router, Turbopack), React `19.3.0`, TypeScript `5`, Tailwind CSS `4`, `next-intl` `4` | Kiến trúc BFF (`/api/*`) lưu JWT trong HttpOnly cookie `batdongsan_session`; kiểm thử với Vitest & Testing Library |
@@ -81,16 +88,32 @@ Batdongsan/
 - `/[locale]/admin` — Cổng Quản trị (`ADMIN`: Kiểm duyệt tin, Phân công yêu cầu, Người dùng, Giám sát MLS)
 - `/[locale]/login`, `/[locale]/register` — Đăng nhập & Đăng ký
 
-### Backend API (`/api/*` trên port `3001`)
-- **Auth:** `POST /api/auth/register`, `POST /api/auth/login`, `GET /api/auth/me`
-- **Listings:** `GET /api/listings`, `GET /api/listings/:id`, `GET /api/listings/mine`, `POST /api/listings`, `PATCH /api/listings/:id`, `POST /api/listings/:id/submit`, `GET /api/listings/admin`, `POST /api/listings/:id/moderate`, `GET /api/listings/:id/moderation-history`
-- **MLS:** `GET /api/mls/agents`, `POST /api/mls/shares`, `GET /api/mls/shares/received`, `POST /api/mls/shares/:id/revoke`, `GET /api/mls/listings/:listingId/history`, `GET /api/mls/admin/shares`
-- **Contact Requests:** `POST /api/contact-requests`, `GET /api/contact-requests/my-requests`, `GET /api/contact-requests/assigned`, `GET /api/contact-requests/for-owned-listings`, `PATCH /api/contact-requests/:id/status`, `GET /api/contact-requests/admin`, `POST /api/contact-requests/:id/assign`, `POST /api/contact-requests/:id/reassign`, `POST /api/contact-requests/:id/reopen`, `GET /api/contact-requests/:id/assignments`
-- **Admin Users:** `GET /api/admin/users`, `GET /api/admin/agents`, `PATCH /api/admin/users/:id/role`, `PATCH /api/admin/users/:id/status`
+### Kiến trúc giao tiếp API (BFF-Only)
+
+> **Lưu ý kiến trúc:** Trình duyệt **chỉ giao tiếp qua lớp Next.js BFF (`/api/*`)** sử dụng HttpOnly cookie `batdongsan_session` và không gọi trực tiếp đến NestJS Backend API.
+
+| Module | Endpoint cốt lõi | Phân quyền yêu cầu | Mô tả ngắn |
+| :--- | :--- | :--- | :--- |
+| **Auth** | `POST /api/auth/register`, `POST /api/auth/login`, `GET /api/auth/me` | Public / Authenticated | Đăng ký, đăng nhập (hỗ trợ multi-account) & lấy hồ sơ hiện tại |
+| **Listings** | `GET /api/listings`, `GET /api/listings/:id`, `POST /api/listings`, `PATCH /api/listings/:id`, `POST /api/listings/:id/submit` | Public (Read) / `OWNER`, `AGENT` (Write) / MLS `MANAGE` | Tìm kiếm tin `APPROVED`, tạo/sửa nháp, gửi duyệt & chỉnh sửa đồng quản lý |
+| **MLS** | `GET /api/mls/agents`, `POST /api/mls/shares`, `GET /api/mls/shares/received`, `POST /api/mls/shares/:id/revoke` | `OWNER`, `AGENT`, `ADMIN` (tùy thao tác) | Cấp/thu hồi quyền chia sẻ nội bộ (`VIEW` / `MANAGE`) & xem kho tin MLS nhận |
+| **Contact Requests** | `POST /api/contact-requests`, `GET /api/contact-requests/assigned`, `GET /api/contact-requests/for-owned-listings`, `PATCH /api/contact-requests/:id/status` | `BUYER`, `OWNER`, `AGENT` | Gửi yêu cầu tư vấn (`contactConsent: true`), theo dõi lead & cập nhật tiến độ |
+| **Uploads & AI (BFF)** | `POST /api/uploads`, `GET /api/uploads/[filename]`, `POST /api/assistant/chat` | `OWNER`, `AGENT`, `ADMIN` (Upload) / Public (AI) | Tải lên/phục vụ ảnh cục bộ (tối đa 12 ảnh/tin) & Trợ lý AI tìm BĐS |
+| **Admin & Oversight** | Nhóm endpoint quản trị nội bộ (qua BFF `/api/admin/*`) | `ADMIN` only | Kiểm duyệt tin & lịch sử duyệt, phân công/chuyển giao/mở lại lead, quản trị người dùng & giám sát MLS |
 
 ---
 
-## 5. Hướng dẫn cài đặt & Chạy cục bộ
+## 5. Giao diện & Trải nghiệm (Screenshots)
+
+| Màn hình | Mô tả | Hình minh họa |
+| :--- | :--- | :--- |
+| **Trang chủ & Tìm kiếm** | Tìm kiếm theo loại giao dịch, khu vực, mức giá & Trợ lý AI | `<!-- TODO: Chèn ảnh docs/screenshots/home-search.png -->` |
+| **Kho tin hợp tác MLS** | Phân quyền `VIEW` (ẩn địa chỉ) / `MANAGE` (sửa tin đồng quản lý) | `<!-- TODO: Chèn ảnh docs/screenshots/mls-workspace.png -->` |
+| **Cổng quản trị Admin** | Kiểm duyệt tin đăng, phân công yêu cầu tư vấn & quản lý người dùng | `<!-- TODO: Chèn ảnh docs/screenshots/admin-portal.png -->` |
+
+---
+
+## 6. Hướng dẫn cài đặt & Chạy cục bộ
 
 ### Yêu cầu môi trường
 - **Node.js** `20+` (khuyến nghị `24`) và **npm**
@@ -107,7 +130,7 @@ cd ../frontend && npm install
 
 ### Bước 2: Cấu hình biến môi trường
 
-Tạo các file `.env` từ `.env.example` tương ứng (không commit file `.env` lên Git):
+Tạo các file `.env` từ `.env.example` tương ứng (tuyệt đối không commit file `.env` hay mật khẩu thật lên Git):
 
 1. **`database/.env`** (từ `database/.env.example`):
    ```env
@@ -126,7 +149,8 @@ Tạo các file `.env` từ `.env.example` tương ứng (không commit file `.e
    ```
 3. **`frontend/.env.local`** (từ `frontend/.env.example`):
    ```env
-   NEXT_PUBLIC_API_BASE_URL=http://localhost:3001
+   # Biến server-only cho Next.js BFF & Server Components (không dùng tiền tố NEXT_PUBLIC_)
+   BACKEND_API_URL=http://localhost:3001
    NEXT_PUBLIC_SITE_URL=
    PORT=3000
    GEMINI_API_KEY=
@@ -175,7 +199,7 @@ Mật khẩu của toàn bộ tài khoản mẫu được lấy từ biến `SEE
 
 ---
 
-## 6. Kiểm thử & Kiểm tra chất lượng mã nguồn
+## 7. Kiểm thử & Kiểm tra chất lượng mã nguồn
 
 ```bash
 # Database
@@ -198,7 +222,7 @@ npm run build     # Next.js production build
 
 ---
 
-## 7. Tài liệu kỹ thuật tham khảo
+## 8. Tài liệu kỹ thuật tham khảo
 
 - Yêu cầu hệ thống: [`docs/01-requirements.md`](docs/01-requirements.md)
 - Kiến trúc & triển khai: [`docs/guides/PHASE2F_SYSTEM_ARCHITECTURE_AND_DEPLOYMENT_GUIDE.md`](docs/guides/PHASE2F_SYSTEM_ARCHITECTURE_AND_DEPLOYMENT_GUIDE.md)
