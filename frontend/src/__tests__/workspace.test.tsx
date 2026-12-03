@@ -467,6 +467,10 @@ describe('PHASE 2E-3 — Owner & Agent Workspaces Component Tests', () => {
         expect(screen.getByTestId('start-lead-btn-lead_new_01')).toBeDefined();
       });
 
+      expect(screen.getByText('Mới tạo / Chờ xử lý')).toBeDefined();
+      expect(screen.queryByTestId('complete-lead-btn-lead_new_01')).toBeNull();
+      expect(screen.queryByTestId('reject-lead-btn-lead_new_01')).toBeNull();
+
       fireEvent.click(screen.getByTestId('start-lead-btn-lead_new_01'));
 
       await waitFor(() => {
@@ -475,6 +479,8 @@ describe('PHASE 2E-3 — Owner & Agent Workspaces Component Tests', () => {
           'IN_PROGRESS',
           undefined,
         );
+        expect(screen.getByTestId('complete-lead-btn-lead_new_01')).toBeDefined();
+        expect(screen.getByTestId('reject-lead-btn-lead_new_01')).toBeDefined();
       });
     });
   });

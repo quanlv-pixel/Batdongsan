@@ -87,6 +87,16 @@ export function AssignedLeadsTab({ locale: propLocale }: AssignedLeadsTabProps =
 
   const getStatusBadge = (status: ContactRequestStatus) => {
     switch (status) {
+      case 'NEW':
+        return (
+          <span
+            className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200"
+            data-testid="lead-status-badge"
+          >
+            <span className="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
+            {dict.Workspace.leads.statusNew}
+          </span>
+        );
       case 'COMPLETED':
         return (
           <span
@@ -420,26 +430,30 @@ export function AssignedLeadsTab({ locale: propLocale }: AssignedLeadsTabProps =
                             <span>{dict.Workspace.leads.actionStartProcessing}</span>
                           </button>
                         )}
-                        <button
-                          type="button"
-                          onClick={() => setRejectingLeadId(item.id)}
-                          className="px-3.5 py-1.5 rounded-lg border border-slate-200 text-rose-600 text-xs font-semibold hover:bg-rose-50 hover:border-rose-200 transition-colors"
-                          data-testid={`reject-lead-btn-${item.id}`}
-                        >
-                          {dict.Workspace.leads.actionReject}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleUpdateStatus(item.id, 'COMPLETED')}
-                          disabled={isProcessing}
-                          className="px-4 py-1.5 rounded-lg bg-[#0F766E] text-white text-xs font-semibold hover:bg-[#0D655E] transition-all shadow-2xs disabled:opacity-50 flex items-center gap-1.5"
-                          data-testid={`complete-lead-btn-${item.id}`}
-                        >
-                          <span className="material-symbols-outlined text-sm">
-                            check_circle
-                          </span>
-                          <span>{dict.Workspace.leads.actionComplete}</span>
-                        </button>
+                        {item.status === 'IN_PROGRESS' && (
+                          <>
+                            <button
+                              type="button"
+                              onClick={() => setRejectingLeadId(item.id)}
+                              className="px-3.5 py-1.5 rounded-lg border border-slate-200 text-rose-600 text-xs font-semibold hover:bg-rose-50 hover:border-rose-200 transition-colors"
+                              data-testid={`reject-lead-btn-${item.id}`}
+                            >
+                              {dict.Workspace.leads.actionReject}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleUpdateStatus(item.id, 'COMPLETED')}
+                              disabled={isProcessing}
+                              className="px-4 py-1.5 rounded-lg bg-[#0F766E] text-white text-xs font-semibold hover:bg-[#0D655E] transition-all shadow-2xs disabled:opacity-50 flex items-center gap-1.5"
+                              data-testid={`complete-lead-btn-${item.id}`}
+                            >
+                              <span className="material-symbols-outlined text-sm">
+                                check_circle
+                              </span>
+                              <span>{dict.Workspace.leads.actionComplete}</span>
+                            </button>
+                          </>
+                        )}
                       </>
                     )}
                   </div>
