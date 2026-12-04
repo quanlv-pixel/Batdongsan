@@ -118,7 +118,7 @@ describe('ListingsModule Unit & HTTP Flow Tests (Phase 2C)', () => {
         }
         return null;
       }),
-      findMany: vi.fn(async ({ where, select, skip, take }: { where?: any; select?: any; skip?: number; take?: number }) => {
+      findMany: vi.fn(async ({ where, select, skip, take, orderBy }: { where?: any; select?: any; skip?: number; take?: number; orderBy?: any }) => {
         let results = Array.from(listingsStore.values());
         if (where) {
           results = results.filter((item) => {
@@ -134,7 +134,37 @@ describe('ListingsModule Unit & HTTP Flow Tests (Phase 2C)', () => {
             if (where.priceVnd?.lte && item.priceVnd > where.priceVnd.lte) return false;
             if (where.areaSqm?.gte && item.areaSqm < where.areaSqm.gte) return false;
             if (where.areaSqm?.lte && item.areaSqm > where.areaSqm.lte) return false;
+            if (Array.isArray(where.OR)) {
+              const orMatch = where.OR.some((clause: Record<string, { contains?: string }>) => {
+                const [field, cond] = Object.entries(clause)[0] ?? [];
+                if (!field || !cond?.contains) return false;
+                const val = item[field];
+                return typeof val === 'string' && val.toLowerCase().includes(cond.contains.toLowerCase());
+              });
+              if (!orMatch) return false;
+            }
             return true;
+          });
+        }
+        if (orderBy) {
+          const orderClauses = Array.isArray(orderBy) ? orderBy : [orderBy];
+          results.sort((a, b) => {
+            for (const clause of orderClauses) {
+              const [field, dir] = Object.entries(clause)[0] ?? [];
+              if (!field || !dir) continue;
+              const av = a[field];
+              const bv = b[field];
+              let cmp = 0;
+              if (typeof av === 'bigint' && typeof bv === 'bigint') {
+                cmp = av < bv ? -1 : av > bv ? 1 : 0;
+              } else if (av instanceof Date && bv instanceof Date) {
+                cmp = av.getTime() - bv.getTime();
+              } else if (typeof av === 'number' && typeof bv === 'number') {
+                cmp = av - bv;
+              }
+              if (cmp !== 0) return dir === 'desc' ? -cmp : cmp;
+            }
+            return 0;
           });
         }
         const s = skip ?? 0;
@@ -163,6 +193,15 @@ describe('ListingsModule Unit & HTTP Flow Tests (Phase 2C)', () => {
             if (where.propertyType && item.propertyType !== where.propertyType) return false;
             if (where.transactionType && item.transactionType !== where.transactionType) return false;
             if (where.title?.contains && !item.title.toLowerCase().includes(where.title.contains.toLowerCase())) return false;
+            if (Array.isArray(where.OR)) {
+              const orMatch = where.OR.some((clause: Record<string, { contains?: string }>) => {
+                const [field, cond] = Object.entries(clause)[0] ?? [];
+                if (!field || !cond?.contains) return false;
+                const val = item[field];
+                return typeof val === 'string' && val.toLowerCase().includes(cond.contains.toLowerCase());
+              });
+              if (!orMatch) return false;
+            }
             return true;
           });
         }
@@ -1035,6 +1074,69 @@ describe('ListingsModule Unit & HTTP Flow Tests (Phase 2C)', () => {
       expect((item as any).latitude).toBeUndefined();
       expect((item as any).longitude).toBeUndefined();
       expect((item as any).owner).toBeUndefined();
+    });
+
+    it('public search should filter by keyword q across title, description, and location', async () => {
+      const extra = await listingsService.createListing('usr_owner_01', {
+        title: 'Biệt thự Thảo Điền ven sông',
+        description: 'View sông Sài Gòn thoáng mát',
+        propertyType: PropertyType.VILLA,
+        transactionType: TransactionType.FOR_SALE,
+        priceVnd: '25000000000',
+        areaSqm: 320,
+        province: 'TP. Hồ Chí Minh',
+        district: 'TP. Thủ Đức',
+        ward: 'Phường Thảo Điền',
+      });
+      listingsStore.get(extra.id).status = ListingStatus.APPROVED;
+
+      const byTitle = await listingsService.getPublicListings({ q: 'Thảo Điền', page: 1, limit: 10 });
+      expect(byTitle.data).toHaveLength(1);
+      expect(byTitle.data[0].id).toBe(extra.id);
+
+      const byDesc = await listingsService.getPublicListings({ q: 'Sài Gòn', page: 1, limit: 10 });
+      expect(byDesc.data).toHaveLength(1);
+      expect(byDesc.data[0].id).toBe(extra.id);
+
+      const byProvince = await listingsService.getPublicListings({ q: 'Hà Nội', page: 1, limit: 10 });
+      expect(byProvince.data).toHaveLength(1);
+      expect(byProvince.data[0].title).toBe('Nhà APPROVED công khai');
+    });
+
+    it('public search should support sort options: price_asc, price_desc, area_desc, newest', async () => {
+      const cheapSmall = await listingsService.createListing('usr_owner_01', {
+        title: 'Căn hộ mini giá rẻ',
+        description: 'Gọn đẹp',
+        propertyType: PropertyType.APARTMENT,
+        transactionType: TransactionType.FOR_SALE,
+        priceVnd: '1500000000',
+        areaSqm: 35,
+        province: 'Đà Nẵng',
+        district: 'Hải Châu',
+      });
+      listingsStore.get(cheapSmall.id).status = ListingStatus.APPROVED;
+
+      const expensiveLarge = await listingsService.createListing('usr_owner_01', {
+        title: 'Biệt thự siêu rộng',
+        description: 'Rộng rãi',
+        propertyType: PropertyType.VILLA,
+        transactionType: TransactionType.FOR_SALE,
+        priceVnd: '18000000000',
+        areaSqm: 260,
+        province: 'TP. Hồ Chí Minh',
+        district: 'Quận 2',
+      });
+      listingsStore.get(expensiveLarge.id).status = ListingStatus.APPROVED;
+
+      const priceAsc = await listingsService.getPublicListings({ sort: 'price_asc', page: 1, limit: 10 });
+      expect(priceAsc.data[0].priceVnd).toBe('1500000000');
+      expect(priceAsc.data[priceAsc.data.length - 1].priceVnd).toBe('18000000000');
+
+      const priceDesc = await listingsService.getPublicListings({ sort: 'price_desc', page: 1, limit: 10 });
+      expect(priceDesc.data[0].priceVnd).toBe('18000000000');
+
+      const areaDesc = await listingsService.getPublicListings({ sort: 'area_desc', page: 1, limit: 10 });
+      expect(areaDesc.data[0].areaSqm).toBe(260);
     });
 
     it('public detail GET /api/listings/:id MUST return 404 for non-APPROVED listings', async () => {

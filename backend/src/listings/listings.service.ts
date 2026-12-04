@@ -365,13 +365,44 @@ export class ListingsService {
       }
     }
 
+    const keyword = query.q?.trim();
+    if (keyword) {
+      where.OR = [
+        { title: { contains: keyword, mode: 'insensitive' } },
+        { description: { contains: keyword, mode: 'insensitive' } },
+        { province: { contains: keyword, mode: 'insensitive' } },
+        { district: { contains: keyword, mode: 'insensitive' } },
+        { ward: { contains: keyword, mode: 'insensitive' } },
+      ];
+    }
+
+    let orderBy:
+      | { createdAt: 'desc' }
+      | Array<{ priceVnd?: 'asc' | 'desc'; areaSqm?: 'desc'; createdAt?: 'desc' }>;
+
+    switch (query.sort) {
+      case 'price_asc':
+        orderBy = [{ priceVnd: 'asc' }, { createdAt: 'desc' }];
+        break;
+      case 'price_desc':
+        orderBy = [{ priceVnd: 'desc' }, { createdAt: 'desc' }];
+        break;
+      case 'area_desc':
+        orderBy = [{ areaSqm: 'desc' }, { createdAt: 'desc' }];
+        break;
+      case 'newest':
+      default:
+        orderBy = { createdAt: 'desc' };
+        break;
+    }
+
     const [total, items] = await Promise.all([
       this.prisma.listing.count({ where }),
       this.prisma.listing.findMany({
         where,
         skip,
         take: limit,
-        orderBy: { createdAt: 'desc' },
+        orderBy,
         // Strict allowlist: NEVER select streetAddress, latitude, longitude, owner phone/email/passwordHash
         select: {
           id: true,

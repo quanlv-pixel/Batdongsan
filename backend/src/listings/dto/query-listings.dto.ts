@@ -1,11 +1,13 @@
 import {
   IsEnum,
+  IsIn,
   IsInt,
   IsNumber,
   IsOptional,
   IsString,
   Matches,
   Max,
+  MaxLength,
   Min,
 } from 'class-validator';
 import { Type } from 'class-transformer';
@@ -13,6 +15,15 @@ import {
   PropertyType,
   TransactionType,
 } from '../../generated/prisma/enums.js';
+
+export const LISTING_SORT_OPTIONS = [
+  'newest',
+  'price_asc',
+  'price_desc',
+  'area_desc',
+] as const;
+
+export type ListingSortOption = (typeof LISTING_SORT_OPTIONS)[number];
 
 export class QueryListingsDto {
   @IsOptional()
@@ -71,4 +82,13 @@ export class QueryListingsDto {
   @IsNumber()
   @Min(0)
   maxArea?: number;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(100)
+  q?: string;
+
+  @IsOptional()
+  @IsIn(LISTING_SORT_OPTIONS)
+  sort?: ListingSortOption;
 }
