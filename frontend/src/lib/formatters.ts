@@ -1,4 +1,5 @@
 import {
+  ListingSortOption,
   PropertyType,
   PublicListingsQuery,
   RentalPeriod,
@@ -27,6 +28,13 @@ const VALID_PROPERTY_TYPES: ReadonlySet<PropertyType> = new Set([
 const VALID_TRANSACTION_TYPES: ReadonlySet<TransactionType> = new Set([
   'FOR_SALE',
   'FOR_RENT',
+]);
+
+const VALID_SORT_OPTIONS: ReadonlySet<ListingSortOption> = new Set([
+  'newest',
+  'price_asc',
+  'price_desc',
+  'area_desc',
 ]);
 
 const RENTAL_PERIOD_LABELS: Record<AppLocale, Record<RentalPeriod, string>> = {
@@ -475,6 +483,18 @@ export function buildListingsSearchParams(
     params.set('maxArea', query.maxArea.toString());
   }
 
+  if (typeof query.q === 'string' && query.q.trim().length > 0) {
+    params.set('q', query.q.trim().slice(0, 100));
+  }
+
+  if (
+    query.sort &&
+    VALID_SORT_OPTIONS.has(query.sort) &&
+    query.sort !== 'newest'
+  ) {
+    params.set('sort', query.sort);
+  }
+
   if (
     typeof query.page === 'number' &&
     Number.isInteger(query.page) &&
@@ -552,6 +572,16 @@ export function parseListingsSearchParams(
   const ward = getParam('ward')?.trim();
   if (ward) {
     query.ward = ward;
+  }
+
+  const keyword = getParam('q')?.trim();
+  if (keyword) {
+    query.q = keyword.slice(0, 100);
+  }
+
+  const sortParam = getParam('sort')?.trim();
+  if (sortParam && VALID_SORT_OPTIONS.has(sortParam as ListingSortOption)) {
+    query.sort = sortParam as ListingSortOption;
   }
 
   const rawMinPrice = getParam('minPrice')?.trim();

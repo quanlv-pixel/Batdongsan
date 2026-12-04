@@ -127,4 +127,18 @@ describe('HeroSearchBox Component Tests', () => {
     expect(searchParams.get('minArea')).toBe('65');
     expect(searchParams.has('maxArea')).toBe(false);
   });
+
+  it('6. Keyword input q is serialized and trimmed on submit', () => {
+    render(<HeroSearchBox />);
+
+    fireEvent.change(screen.getByLabelText(/Từ khóa/i), {
+      target: { value: '  Vinhomes Grand Park  ' },
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: /Tìm kiếm/i }));
+
+    const targetUrl = mockPush.mock.calls[0][0] as string;
+    const searchParams = new URLSearchParams(targetUrl.split('?')[1]);
+    expect(searchParams.get('q')).toBe('Vinhomes Grand Park');
+  });
 });

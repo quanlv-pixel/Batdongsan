@@ -13,7 +13,6 @@ import { SearchErrorState } from '@/components/search/SearchErrorState';
 import { SearchPagination } from '@/components/search/SearchPagination';
 import { fetchPublicListings } from '@/lib/public-listings';
 import { parseListingsSearchParams } from '@/lib/formatters';
-import { AppLocaleProvider } from '@/i18n';
 import { getDictionary } from '@/i18n/dictionaries';
 import { AppLocale, DEFAULT_LOCALE, resolveLocale } from '@/i18n/routing';
 import { PublicListingsQuery, PublicListingsResponse } from '@/types';
@@ -90,7 +89,10 @@ export function SearchResultsView({
             </div>
 
             {/* Quick Search Bar */}
-            <SearchQuickBar currentQuery={query} />
+            <SearchQuickBar
+              key={JSON.stringify(query)}
+              currentQuery={query}
+            />
           </div>
         </section>
 
@@ -177,13 +179,11 @@ export default async function SearchResultsPage({
   }
 
   return (
-    <AppLocaleProvider locale={locale} prefixEnabled={true}>
-      <SearchResultsView
-        query={query}
-        response={response}
-        errorMessage={errorMessage}
-        locale={locale}
-      />
-    </AppLocaleProvider>
+    <SearchResultsView
+      query={query}
+      response={response}
+      errorMessage={errorMessage}
+      locale={locale}
+    />
   );
 }

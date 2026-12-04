@@ -1,8 +1,10 @@
 'use client';
 
 import React from 'react';
-import { PublicListingsQuery } from '@/types';
-import { useDictionary } from '@/i18n';
+import { useRouter } from 'next/navigation';
+import { ListingSortOption, PublicListingsQuery } from '@/types';
+import { buildListingsSearchParams } from '@/lib/formatters';
+import { useDictionary, useLocalizedHref } from '@/i18n';
 import { ActiveFilterTags } from './ActiveFilterTags';
 
 interface SearchResultsHeaderProps {
@@ -14,12 +16,24 @@ export function SearchResultsHeader({
   total,
   currentQuery,
 }: SearchResultsHeaderProps) {
+  const router = useRouter();
   const dict = useDictionary();
+  const localizeHref = useLocalizedHref();
 
   const countText = dict.SearchResults.results.count.replace(
     '{total}',
     String(total),
   );
+
+  const handleSortChange = (nextSort: ListingSortOption) => {
+    const nextQuery: PublicListingsQuery = {
+      ...currentQuery,
+      page: 1,
+      sort: nextSort === 'newest' ? undefined : nextSort,
+    };
+    const qs = buildListingsSearchParams(nextQuery).toString();
+    router.push(localizeHref(`/bat-dong-san${qs ? `?${qs}` : ''}`));
+  };
 
   return (
     <div className="mb-5 pb-3 border-b border-[#E2E8F0]">
@@ -42,10 +56,29 @@ export function SearchResultsHeader({
         {/* Right: Sort & View Toggle */}
         <div className="flex items-center gap-3">
           <div className="flex items-center gap-1.5 text-xs text-[#475569]">
-            <span>{dict.SearchResults.results.sortBy}</span>
-            <span className="font-semibold text-[#142B4A] bg-white border border-[#CBD5E1] rounded-lg px-2.5 py-1.5 shadow-2xs">
-              {dict.SearchResults.results.sortNewest}
-            </span>
+            <label htmlFor="search-sort">{dict.SearchResults.results.sortBy}</label>
+            <select
+              id="search-sort"
+              data-testid="search-sort-select"
+              value={currentQuery.sort || 'newest'}
+              onChange={(e) =>
+                handleSortChange(e.target.value as ListingSortOption)
+              }
+              className="font-semibold text-[#142B4A] bg-white border border-[#CBD5E1] rounded-lg px-2.5 py-1.5 shadow-2xs focus:outline-none focus:border-[#0F766E] cursor-pointer"
+            >
+              <option value="newest">
+                {dict.SearchResults.results.sortNewest}
+              </option>
+              <option value="price_asc">
+                {dict.SearchResults.results.sortPriceAsc}
+              </option>
+              <option value="price_desc">
+                {dict.SearchResults.results.sortPriceDesc}
+              </option>
+              <option value="area_desc">
+                {dict.SearchResults.results.sortAreaDesc}
+              </option>
+            </select>
           </div>
 
           <div className="flex items-center border border-[#CBD5E1] rounded-lg p-0.5 bg-white shadow-2xs">

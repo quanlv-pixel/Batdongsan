@@ -63,6 +63,15 @@ export function ActiveFilterTags({ query }: ActiveFilterTagsProps) {
     onRemove: () => void;
   }> = [];
 
+  // Keyword tag
+  if (query.q) {
+    tags.push({
+      id: 'q',
+      label: `${dict.SearchResults.results.filterTagPrefix.q} ${query.q}`,
+      onRemove: () => handleRemoveFilter('q'),
+    });
+  }
+
   // Transaction type tag
   if (query.transactionType) {
     const txLabel =

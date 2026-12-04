@@ -70,6 +70,7 @@ export function HeroSearchBox() {
 
   const [transactionType, setTransactionType] =
     useState<TransactionType>('FOR_SALE');
+  const [keyword, setKeyword] = useState<string>('');
   const [province, setProvince] = useState<string>('');
   const [district, setDistrict] = useState<string>('');
   const [propertyType, setPropertyType] = useState<PropertyType | ''>('');
@@ -137,6 +138,7 @@ export function HeroSearchBox() {
 
     const searchParams = buildListingsSearchParams({
       transactionType,
+      q: keyword.trim() || undefined,
       province: province.trim() || undefined,
       district: district.trim() || undefined,
       propertyType: propertyType || undefined,
@@ -223,6 +225,31 @@ export function HeroSearchBox() {
 
           {/* Search Form */}
           <form onSubmit={handleSubmit} className="space-y-4">
+            {/* Keyword Search Bar */}
+            <div>
+              <label
+                htmlFor="hero-keyword"
+                className="block text-xs font-medium text-[#475569] mb-1"
+              >
+                {dict.HeroSearch.keywordLabel}
+              </label>
+              <div className="relative flex items-center">
+                <span className="material-symbols-outlined text-[#0F766E] absolute left-3 text-lg pointer-events-none">
+                  manage_search
+                </span>
+                <input
+                  id="hero-keyword"
+                  name="q"
+                  type="text"
+                  value={keyword}
+                  onChange={(e) => setKeyword(e.target.value)}
+                  placeholder={dict.HeroSearch.keywordPlaceholder}
+                  autoComplete="off"
+                  className="w-full pl-9 pr-3 py-2.5 text-sm bg-[#F8FAFC] text-[#142B4A] border border-[#CBD5E1] rounded-lg focus:outline-none focus:border-[#0F766E] focus:ring-1 focus:ring-[#0F766E] transition-all"
+                />
+              </div>
+            </div>
+
             {/* Primary Row: Location, Property Type, Price Range, Area Range, Submit */}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3.5 items-end">
               {/* 1. Province */}

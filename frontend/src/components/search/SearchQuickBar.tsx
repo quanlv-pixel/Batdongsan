@@ -10,97 +10,134 @@ interface SearchQuickBarProps {
   currentQuery: PublicListingsQuery;
 }
 
+const QUICK_SALE_PRICE_PRESETS: Record<
+  string,
+  { minPrice?: string; maxPrice?: string }
+> = {
+  'under-2b': { maxPrice: '2000000000' },
+  '2b-5b': { minPrice: '2000000000', maxPrice: '5000000000' },
+  '5b-10b': { minPrice: '5000000000', maxPrice: '10000000000' },
+  'above-10b': { minPrice: '10000000000' },
+};
+
+const QUICK_RENT_PRICE_PRESETS: Record<
+  string,
+  { minPrice?: string; maxPrice?: string }
+> = {
+  'under-10m': { maxPrice: '10000000' },
+  '10m-20m': { minPrice: '10000000', maxPrice: '20000000' },
+  '20m-50m': { minPrice: '20000000', maxPrice: '50000000' },
+  'above-50m': { minPrice: '50000000' },
+};
+
+const QUICK_AREA_PRESETS: Record<
+  string,
+  { minArea?: number; maxArea?: number }
+> = {
+  'under-50': { maxArea: 50 },
+  '50-80': { minArea: 50, maxArea: 80 },
+  '80-120': { minArea: 80, maxArea: 120 },
+  '120-200': { minArea: 120, maxArea: 200 },
+  'above-200': { minArea: 200 },
+};
+
+function matchPricePresetKey(
+  minPrice?: string,
+  maxPrice?: string,
+  isRent?: boolean,
+): string {
+  const presets = isRent ? QUICK_RENT_PRICE_PRESETS : QUICK_SALE_PRICE_PRESETS;
+  for (const [key, range] of Object.entries(presets)) {
+    if (
+      (range.minPrice ?? undefined) === (minPrice ?? undefined) &&
+      (range.maxPrice ?? undefined) === (maxPrice ?? undefined)
+    ) {
+      return key;
+    }
+  }
+  return '';
+}
+
+function matchAreaPresetKey(minArea?: number, maxArea?: number): string {
+  for (const [key, range] of Object.entries(QUICK_AREA_PRESETS)) {
+    if (
+      (range.minArea ?? undefined) === (minArea ?? undefined) &&
+      (range.maxArea ?? undefined) === (maxArea ?? undefined)
+    ) {
+      return key;
+    }
+  }
+  return '';
+}
+
 export function SearchQuickBar({ currentQuery }: SearchQuickBarProps) {
   const router = useRouter();
   const dict = useDictionary();
   const localizeHref = useLocalizedHref();
 
+  const isRent = currentQuery.transactionType === 'FOR_RENT';
+  const initialPricePreset = matchPricePresetKey(
+    currentQuery.minPrice,
+    currentQuery.maxPrice,
+    isRent,
+  );
+  const initialAreaPreset = matchAreaPresetKey(
+    currentQuery.minArea,
+    currentQuery.maxArea,
+  );
+
+  const [keyword, setKeyword] = useState<string>(currentQuery.q || '');
   const [province, setProvince] = useState<string>(
     currentQuery.province || '',
   );
   const [propertyType, setPropertyType] = useState<PropertyType | ''>(
     currentQuery.propertyType || '',
   );
-  const [priceRangeKey, setPriceRangeKey] = useState<string>(() => {
-    if (currentQuery.minPrice && currentQuery.maxPrice) {
-      return `${currentQuery.minPrice}-${currentQuery.maxPrice}`;
-    }
-    if (currentQuery.maxPrice) {
-      return `0-${currentQuery.maxPrice}`;
-    }
-    if (currentQuery.minPrice) {
-      return `${currentQuery.minPrice}+`;
-    }
-    return '';
-  });
-  const [areaRangeKey, setAreaRangeKey] = useState<string>(() => {
-    if (currentQuery.minArea !== undefined && currentQuery.maxArea !== undefined) {
-      return `${currentQuery.minArea}-${currentQuery.maxArea}`;
-    }
-    if (currentQuery.maxArea !== undefined) {
-      return `0-${currentQuery.maxArea}`;
-    }
-    if (currentQuery.minArea !== undefined) {
-      return `${currentQuery.minArea}+`;
-    }
-    return '';
-  });
+  const [priceRangeKey, setPriceRangeKey] = useState<string>(initialPricePreset);
+  const [areaRangeKey, setAreaRangeKey] = useState<string>(initialAreaPreset);
 
   const handleQuickSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
 
-    let minPrice: string | undefined = undefined;
-    let maxPrice: string | undefined = undefined;
+    const pricePresets = isRent
+      ? QUICK_RENT_PRICE_PRESETS
+      : QUICK_SALE_PRICE_PRESETS;
+    const selectedPricePreset = priceRangeKey
+      ? pricePresets[priceRangeKey]
+      : undefined;
+    const selectedAreaPreset = areaRangeKey
+      ? QUICK_AREA_PRESETS[areaRangeKey]
+      : undefined;
 
-    if (priceRangeKey === 'under-2b') {
-      maxPrice = '2000000000';
-    } else if (priceRangeKey === '2b-5b') {
-      minPrice = '2000000000';
-      maxPrice = '5000000000';
-    } else if (priceRangeKey === '5b-10b') {
-      minPrice = '5000000000';
-      maxPrice = '10000000000';
-    } else if (priceRangeKey === 'above-10b') {
-      minPrice = '10000000000';
-    } else if (priceRangeKey === 'under-10m') {
-      maxPrice = '10000000';
-    } else if (priceRangeKey === '10m-20m') {
-      minPrice = '10000000';
-      maxPrice = '20000000';
-    } else if (priceRangeKey === '20m-50m') {
-      minPrice = '20000000';
-      maxPrice = '50000000';
-    } else if (priceRangeKey === 'above-50m') {
-      minPrice = '50000000';
-    }
-
-    let minArea: number | undefined = undefined;
-    let maxArea: number | undefined = undefined;
-
-    if (areaRangeKey === 'under-50') {
-      maxArea = 50;
-    } else if (areaRangeKey === '50-80') {
-      minArea = 50;
-      maxArea = 80;
-    } else if (areaRangeKey === '80-120') {
-      minArea = 80;
-      maxArea = 120;
-    } else if (areaRangeKey === '120-200') {
-      minArea = 120;
-      maxArea = 200;
-    } else if (areaRangeKey === 'above-200') {
-      minArea = 200;
-    }
+    const clearedMatchedPrice = Boolean(initialPricePreset && !priceRangeKey);
+    const clearedMatchedArea = Boolean(initialAreaPreset && !areaRangeKey);
 
     const nextQuery: PublicListingsQuery = {
       ...currentQuery,
       page: 1,
+      q: keyword.trim() || undefined,
       province: province.trim() || undefined,
       propertyType: propertyType || undefined,
-      minPrice: minPrice ?? (priceRangeKey ? undefined : currentQuery.minPrice),
-      maxPrice: maxPrice ?? (priceRangeKey ? undefined : currentQuery.maxPrice),
-      minArea: minArea ?? (areaRangeKey ? undefined : currentQuery.minArea),
-      maxArea: maxArea ?? (areaRangeKey ? undefined : currentQuery.maxArea),
+      minPrice: selectedPricePreset
+        ? selectedPricePreset.minPrice
+        : clearedMatchedPrice
+          ? undefined
+          : currentQuery.minPrice,
+      maxPrice: selectedPricePreset
+        ? selectedPricePreset.maxPrice
+        : clearedMatchedPrice
+          ? undefined
+          : currentQuery.maxPrice,
+      minArea: selectedAreaPreset
+        ? selectedAreaPreset.minArea
+        : clearedMatchedArea
+          ? undefined
+          : currentQuery.minArea,
+      maxArea: selectedAreaPreset
+        ? selectedAreaPreset.maxArea
+        : clearedMatchedArea
+          ? undefined
+          : currentQuery.maxArea,
     };
 
     const params = buildListingsSearchParams(nextQuery);
@@ -110,14 +147,38 @@ export function SearchQuickBar({ currentQuery }: SearchQuickBarProps) {
     );
   };
 
-  const isRent = currentQuery.transactionType === 'FOR_RENT';
-
   return (
     <form
       data-testid="search-quick-bar"
       onSubmit={handleQuickSubmit}
       className="bg-white rounded-lg border border-[#E2E8F0] shadow-sm p-3 mt-4 flex flex-col md:flex-row items-stretch md:items-center gap-3"
     >
+      {/* Keyword */}
+      <div className="flex-1 flex items-center gap-2 md:border-r border-[#E2E8F0] md:pr-3">
+        <span
+          className="material-symbols-outlined text-[#0F766E] text-xl flex-shrink-0"
+          data-icon="manage_search"
+        >
+          manage_search
+        </span>
+        <div className="w-full">
+          <label
+            htmlFor="quick-keyword"
+            className="block text-[11px] text-[#64748B] font-medium leading-tight"
+          >
+            {dict.SearchResults.quickBar.keywordLabel}
+          </label>
+          <input
+            id="quick-keyword"
+            type="text"
+            value={keyword}
+            onChange={(e) => setKeyword(e.target.value)}
+            placeholder={dict.SearchResults.quickBar.keywordPlaceholder}
+            className="w-full text-sm font-semibold text-[#142B4A] bg-transparent border-none p-0 focus:ring-0 focus:outline-none"
+          />
+        </div>
+      </div>
+
       {/* Location */}
       <div className="flex-1 flex items-center gap-2 md:border-r border-[#E2E8F0] md:pr-3">
         <span
@@ -234,7 +295,9 @@ export function SearchQuickBar({ currentQuery }: SearchQuickBarProps) {
                 <option value="under-2b">
                   {dict.HeroSearch.salePricePresets['under-2b']}
                 </option>
-                <option value="2b-5b">2 - 5 tỷ</option>
+                <option value="2b-5b">
+                  {dict.SearchResults.quickBar.sale2b5b}
+                </option>
                 <option value="5b-10b">
                   {dict.HeroSearch.salePricePresets['5b-10b']}
                 </option>

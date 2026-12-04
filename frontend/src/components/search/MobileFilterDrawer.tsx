@@ -13,11 +13,12 @@ export function MobileFilterDrawer({ currentQuery }: MobileFilterDrawerProps) {
   const [isOpen, setIsOpen] = useState(false);
   const dict = useDictionary();
 
-  // Count active filters (excluding page and limit)
+  // Count active filters (excluding page, limit, and sort)
   const activeCount = Object.entries(currentQuery).filter(
     ([key, val]) =>
       key !== 'page' &&
       key !== 'limit' &&
+      key !== 'sort' &&
       val !== undefined &&
       val !== '' &&
       val !== 'ALL',

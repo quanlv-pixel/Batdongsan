@@ -91,6 +91,8 @@ export function SearchFilterSidebar({
 
     const nextQuery: PublicListingsQuery = {
       page: 1, // Always reset to page 1 on filter application
+      q: currentQuery.q,
+      sort: currentQuery.sort,
       transactionType:
         transactionType !== 'ALL' ? transactionType : undefined,
       propertyType: propertyType !== 'ALL' ? propertyType : undefined,

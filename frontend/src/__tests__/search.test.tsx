@@ -13,6 +13,8 @@ import { SearchFilterSidebar } from '@/components/search/SearchFilterSidebar';
 import { MobileFilterDrawer } from '@/components/search/MobileFilterDrawer';
 import { SearchPagination } from '@/components/search/SearchPagination';
 import { ActiveFilterTags } from '@/components/search/ActiveFilterTags';
+import { SearchResultsHeader } from '@/components/search/SearchResultsHeader';
+import { SearchQuickBar } from '@/components/search/SearchQuickBar';
 import {
   PublicListingSummary,
   PublicListingsQuery,
@@ -554,6 +556,86 @@ describe('Phase 2E-2B: Public Property Search Results Tests', () => {
         en: 'http://localhost:3000/en/bat-dong-san',
         'x-default': 'http://localhost:3000/vi/bat-dong-san',
       });
+    });
+  });
+
+  describe('8. Keyword Search, Sorting & SearchQuickBar Root-Cause Fixes', () => {
+    it('parses q and valid sort options while rejecting invalid sort values', () => {
+      const parsed = parseListingsSearchParams(
+        new URLSearchParams({
+          q: '  Masteri  ',
+          sort: 'price_asc',
+        }),
+      );
+      expect(parsed.q).toBe('Masteri');
+      expect(parsed.sort).toBe('price_asc');
+
+      const invalid = parseListingsSearchParams(
+        new URLSearchParams({
+          sort: 'random_invalid',
+        }),
+      );
+      expect(invalid.sort).toBeUndefined();
+    });
+
+    it('renders keyword chip in ActiveFilterTags and sort dropdown in SearchResultsHeader', () => {
+      const query: PublicListingsQuery = {
+        q: 'Vinhomes',
+        province: 'Hà Nội',
+        sort: 'price_desc',
+      };
+
+      render(
+        <AppLocaleProvider
+          locale="vi"
+          messages={getDictionary('vi')}
+          prefixEnabled={true}
+        >
+          <SearchResultsHeader total={5} currentQuery={query} />
+        </AppLocaleProvider>,
+      );
+
+      expect(screen.getByText(/Từ khóa: Vinhomes/)).toBeDefined();
+
+      const sortSelect = screen.getByTestId('search-sort-select') as HTMLSelectElement;
+      expect(sortSelect.value).toBe('price_desc');
+
+      fireEvent.change(sortSelect, { target: { value: 'area_desc' } });
+      expect(mockPush).toHaveBeenCalledWith(
+        expect.stringContaining('sort=area_desc'),
+      );
+      expect(mockPush).toHaveBeenCalledWith(
+        expect.stringContaining('q=Vinhomes'),
+      );
+    });
+
+    it('SearchQuickBar renders localized 2B-5B label in English and preserves custom price ranges', () => {
+      render(
+        <AppLocaleProvider
+          locale="en"
+          messages={getDictionary('en')}
+          prefixEnabled={true}
+        >
+          <SearchQuickBar
+            currentQuery={{
+              transactionType: 'FOR_SALE',
+              minPrice: '1234000000',
+              maxPrice: '4567000000',
+            }}
+          />
+        </AppLocaleProvider>,
+      );
+
+      expect(screen.getByText('2B - 5B VND')).toBeDefined();
+      const keywordInput = screen.getByPlaceholderText('Search by title, area...');
+      fireEvent.change(keywordInput, { target: { value: 'River' } });
+
+      fireEvent.click(screen.getByRole('button', { name: /Search$/i }));
+
+      const pushedUrl = mockPush.mock.calls[0][0] as string;
+      expect(pushedUrl).toContain('q=River');
+      expect(pushedUrl).toContain('minPrice=1234000000');
+      expect(pushedUrl).toContain('maxPrice=4567000000');
     });
   });
 });
