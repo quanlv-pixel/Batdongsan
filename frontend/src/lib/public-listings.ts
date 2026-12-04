@@ -1,3 +1,4 @@
+import { cache } from 'react';
 import { getBackendBaseUrl } from '@/lib/server-config';
 import { ApiClientError } from '@/lib/api-client';
 import { buildListingsSearchParams } from '@/lib/formatters';
@@ -188,3 +189,9 @@ export async function fetchPublicListingDetail(
 
   return sanitizePublicListing(rawItem);
 }
+
+/**
+ * Request-level deduplicated detail fetcher shared between `generateMetadata`
+ * and `PropertyDetailPage` so each detail request hits the backend once.
+ */
+export const getCachedPublicListingDetail = cache(fetchPublicListingDetail);

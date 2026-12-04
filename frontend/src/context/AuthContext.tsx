@@ -5,6 +5,7 @@ import React, {
   useCallback,
   useContext,
   useEffect,
+  useMemo,
   useState,
 } from 'react';
 import {
@@ -75,35 +76,38 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     };
   }, []);
 
-  const login = async (credentials: LoginRequest): Promise<LoginResponse> => {
+  const login = useCallback(async (credentials: LoginRequest): Promise<LoginResponse> => {
     const response = await apiClient.login(credentials);
     if (response.user) {
       setUser(response.user);
     }
     return response;
-  };
+  }, []);
 
-  const register = async (data: RegisterRequest): Promise<RegisterResponse> => {
+  const register = useCallback(async (data: RegisterRequest): Promise<RegisterResponse> => {
     return apiClient.register(data);
-  };
+  }, []);
 
-  const logout = async (): Promise<void> => {
+  const logout = useCallback(async (): Promise<void> => {
     try {
       await apiClient.logout();
     } finally {
       setUser(null);
     }
-  };
+  }, []);
 
-  const value: AuthContextType = {
-    user,
-    isAuthenticated: !!user,
-    isLoading,
-    login,
-    register,
-    logout,
-    refreshUser,
-  };
+  const value = useMemo<AuthContextType>(
+    () => ({
+      user,
+      isAuthenticated: !!user,
+      isLoading,
+      login,
+      register,
+      logout,
+      refreshUser,
+    }),
+    [user, isLoading, login, register, logout, refreshUser],
+  );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

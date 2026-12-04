@@ -1,7 +1,7 @@
 import React from 'react';
 import type { Metadata } from 'next';
 import { setRequestLocale } from 'next-intl/server';
-import { fetchPublicListingDetail } from '@/lib/public-listings';
+import { getCachedPublicListingDetail } from '@/lib/public-listings';
 import {
   buildLocalizedListingDetailMetadata,
   getSiteBaseUrl,
@@ -23,7 +23,7 @@ export async function generateMetadata({
   const { locale: rawLocale, id } = await params;
   const locale = resolveLocale(rawLocale);
   try {
-    const listing = await fetchPublicListingDetail(id);
+    const listing = await getCachedPublicListingDetail(id);
     return buildLocalizedListingDetailMetadata(locale, id, listing);
   } catch {
     // In case of backend network failure or 5xx outage, do NOT misreport as not-found.

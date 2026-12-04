@@ -4,7 +4,7 @@ import { notFound } from 'next/navigation';
 import { setRequestLocale } from 'next-intl/server';
 import { resolveLocale, localizePath } from '@/i18n/routing';
 import { getDictionary } from '@/i18n/dictionaries';
-import { fetchPublicListingDetail } from '@/lib/public-listings';
+import { getCachedPublicListingDetail } from '@/lib/public-listings';
 import { getPropertyTypeLabel } from '@/lib/formatters';
 import { Navbar } from '@/components/common/Navbar';
 import { Footer } from '@/components/common/Footer';
@@ -31,7 +31,7 @@ export default async function PropertyDetailPage({
 
   // Fetch listing: returns null on genuine 404 (not found or not APPROVED).
   // Throws on network/5xx server errors, propagating to error.tsx boundary.
-  const listing = await fetchPublicListingDetail(id);
+  const listing = await getCachedPublicListingDetail(id);
 
   if (!listing) {
     notFound();

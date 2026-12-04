@@ -111,6 +111,7 @@ export function PropertyGallery({ images, title }: PropertyGalleryProps) {
               alt={title}
               className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-500"
               loading="eager"
+              fetchPriority="high"
             />
 
             {/* Mobile View All Trigger Badge */}
@@ -160,6 +161,7 @@ export function PropertyGallery({ images, title }: PropertyGalleryProps) {
                       alt={`${title} - ${actualIndex + 1}`}
                       className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                       loading="lazy"
+                      decoding="async"
                     />
 
                     {/* Overlay on 4th thumbnail if there are more than 5 images */}
