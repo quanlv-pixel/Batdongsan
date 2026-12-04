@@ -83,7 +83,8 @@ Batdongsan/
 ### Frontend Pages (`/[locale]` với `locale` là `vi` hoặc `en`)
 - `/[locale]` — Trang chủ & tìm kiếm nhanh
 - `/[locale]/bat-dong-san` — Danh sách & bộ lọc tìm kiếm bất động sản
-- `/[locale]/bat-dong-san/[id]` — Chi tiết bất động sản & gửi yêu cầu tư vấn
+- `/[locale]/bat-dong-san/[id]` — Chi tiết bất động sản, lưu tin yêu thích & gửi yêu cầu tư vấn
+- `/[locale]/tin-da-luu` — Danh sách bất động sản đã lưu của người dùng
 - `/[locale]/quan-ly` — Bàn làm việc cho `OWNER` & `AGENT` (Tin đăng, Khách hàng, Kho tin MLS, Yêu cầu tư vấn)
 - `/[locale]/admin` — Cổng Quản trị (`ADMIN`: Kiểm duyệt tin, Phân công yêu cầu, Người dùng, Giám sát MLS)
 - `/[locale]/login`, `/[locale]/register` — Đăng nhập & Đăng ký
@@ -95,7 +96,8 @@ Batdongsan/
 | Module | Endpoint cốt lõi | Phân quyền yêu cầu | Mô tả ngắn |
 | :--- | :--- | :--- | :--- |
 | **Auth** | `POST /api/auth/register`, `POST /api/auth/login`, `GET /api/auth/me` | Public / Authenticated | Đăng ký, đăng nhập (hỗ trợ multi-account) & lấy hồ sơ hiện tại |
-| **Listings** | `GET /api/listings`, `GET /api/listings/:id`, `POST /api/listings`, `PATCH /api/listings/:id`, `POST /api/listings/:id/submit` | Public (Read) / `OWNER`, `AGENT` (Write) / MLS `MANAGE` | Tìm kiếm tin `APPROVED`, tạo/sửa nháp, gửi duyệt & chỉnh sửa đồng quản lý |
+| **Listings** | `GET /api/listings`, `GET /api/listings/:id`, `POST /api/listings`, `PATCH /api/listings/:id`, `POST /api/listings/:id/submit` | Public (Read) / `OWNER`, `AGENT` (Write) / MLS `MANAGE` | Tìm kiếm tin `APPROVED` (hỗ trợ từ khóa `q`, lọc & sắp xếp `sort`), tạo/sửa nháp, gửi duyệt & đồng quản lý |
+| **Saved Listings** | `GET /api/saved-listings`, `GET /api/saved-listings/ids`, `POST/DELETE /api/saved-listings/:listingId` | Authenticated (`BUYER`, `OWNER`, `AGENT`) | Lưu/bỏ lưu tin `APPROVED` yêu thích và đồng bộ danh sách đã lưu |
 | **MLS** | `GET /api/mls/agents`, `POST /api/mls/shares`, `GET /api/mls/shares/received`, `POST /api/mls/shares/:id/revoke` | `OWNER`, `AGENT`, `ADMIN` (tùy thao tác) | Cấp/thu hồi quyền chia sẻ nội bộ (`VIEW` / `MANAGE`) & xem kho tin MLS nhận |
 | **Contact Requests** | `POST /api/contact-requests`, `GET /api/contact-requests/assigned`, `GET /api/contact-requests/for-owned-listings`, `PATCH /api/contact-requests/:id/status` | `BUYER`, `OWNER`, `AGENT` | Gửi yêu cầu tư vấn (`contactConsent: true`), theo dõi lead & cập nhật tiến độ |
 | **Uploads & AI (BFF)** | `POST /api/uploads`, `GET /api/uploads/[filename]`, `POST /api/assistant/chat` | `OWNER`, `AGENT`, `ADMIN` (Upload) / Public (AI) | Tải lên/phục vụ ảnh cục bộ (tối đa 12 ảnh/tin) & Trợ lý AI tìm BĐS |
@@ -103,13 +105,14 @@ Batdongsan/
 
 ---
 
-## 5. Giao diện & Trải nghiệm (Screenshots)
+## 5. Tổng quan các màn hình chính
 
-| Màn hình | Mô tả | Hình minh họa |
-| :--- | :--- | :--- |
-| **Trang chủ & Tìm kiếm** | Tìm kiếm theo loại giao dịch, khu vực, mức giá & Trợ lý AI | `<!-- TODO: Chèn ảnh docs/screenshots/home-search.png -->` |
-| **Kho tin hợp tác MLS** | Phân quyền `VIEW` (ẩn địa chỉ) / `MANAGE` (sửa tin đồng quản lý) | `<!-- TODO: Chèn ảnh docs/screenshots/mls-workspace.png -->` |
-| **Cổng quản trị Admin** | Kiểm duyệt tin đăng, phân công yêu cầu tư vấn & quản lý người dùng | `<!-- TODO: Chèn ảnh docs/screenshots/admin-portal.png -->` |
+| Màn hình | Đường dẫn | Vai trò sử dụng | Điểm nhấn trải nghiệm |
+| :--- | :--- | :--- | :--- |
+| **Trang chủ & Tìm kiếm** | `/[locale]`, `/[locale]/bat-dong-san` | Tất cả | Tìm kiếm từ khóa (`q`), lọc đa tiêu chí, sắp xếp (`newest`, `price_asc`, `price_desc`, `area_desc`), nút lưu tin & Trợ lý AI |
+| **Chi tiết & Lưu tin** | `/[locale]/bat-dong-san/[id]`, `/[locale]/tin-da-luu` | Khách & Thành viên | Gallery lightbox, thông số chuẩn hóa, ẩn địa chỉ chi tiết bảo vệ riêng tư, lưu tin yêu thích & gửi yêu cầu tư vấn |
+| **Kho tin hợp tác MLS** | `/[locale]/quan-ly` | `OWNER`, `AGENT` | Quản lý tin cá nhân, xử lý lead được phân công, phân quyền MLS `VIEW` (ẩn địa chỉ) / `MANAGE` (sửa tin đồng quản lý) |
+| **Cổng quản trị Admin** | `/[locale]/admin` | `ADMIN` | Kiểm duyệt tin đăng (`ModerationLog`), phân công/chuyển giao/mở lại lead, quản lý người dùng & giám sát MLS |
 
 ---
 
