@@ -14,6 +14,7 @@ import {
   getTransactionBadgeLabel,
 } from '@/lib/formatters';
 import { useAppLocale, useDictionary, useLocalizedHref } from '@/i18n';
+import { SaveListingButton } from '@/components/common/SaveListingButton';
 
 interface ListingCardProps {
   listing: PublicListingSummary;
@@ -110,6 +111,11 @@ export function ListingCard({
           <span className="bg-[#0F766E]/95 backdrop-blur-sm text-white text-xs font-semibold px-2.5 py-1 rounded-full shadow-sm">
             {transactionBadge}
           </span>
+        </div>
+
+        {/* Save Listing Heart Button */}
+        <div className="absolute top-3 right-3 z-10">
+          <SaveListingButton listingId={listing.id} variant="icon" />
         </div>
 
         {sortedImages.length > 1 && (

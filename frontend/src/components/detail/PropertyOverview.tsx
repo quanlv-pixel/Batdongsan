@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import { PublicListingSummary } from '@/types';
 import { AppLocale } from '@/i18n/routing';
 import { useDictionary } from '@/i18n';
+import { SaveListingButton } from '@/components/common/SaveListingButton';
 import {
   formatArea,
   formatListingDate,
@@ -90,21 +91,8 @@ export function PropertyOverview({ listing, locale }: PropertyOverviewProps) {
         </div>
 
         <div className="flex items-center gap-2">
-          {/* Save button (Upcoming / Roadmap feature) */}
-          <button
-            type="button"
-            disabled
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 bg-slate-50 text-slate-400 text-xs font-medium cursor-not-allowed opacity-80"
-            title={dict.PropertyDetail.actions.saveUpcomingNotice}
-            aria-disabled="true"
-          >
-            <span className="material-symbols-outlined text-base">
-              favorite_border
-            </span>
-            <span>
-              {dict.PropertyDetail.actions.save} ({dict.PropertyDetail.actions.comingSoon})
-            </span>
-          </button>
+          {/* Save button */}
+          <SaveListingButton listingId={listing.id} variant="pill" />
 
           {/* Share button */}
           <button

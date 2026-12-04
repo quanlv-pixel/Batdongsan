@@ -135,6 +135,12 @@ export interface PublicListingsResponse {
   meta: PaginationMeta;
 }
 
+export type ListingSortOption =
+  | 'newest'
+  | 'price_asc'
+  | 'price_desc'
+  | 'area_desc';
+
 export interface PublicListingsQuery {
   page?: number;
   limit?: number;
@@ -147,6 +153,23 @@ export interface PublicListingsQuery {
   maxPrice?: string;
   minArea?: number;
   maxArea?: number;
+  q?: string;
+  sort?: ListingSortOption;
+}
+
+export interface SavedListingItem {
+  id: string;
+  savedAt: string;
+  listing: PublicListingSummary;
+}
+
+export interface SavedListingsResponse {
+  data: SavedListingItem[];
+  meta: PaginationMeta;
+}
+
+export interface SavedListingIdsResponse {
+  listingIds: string[];
 }
 
 export interface CreateContactRequestInput {

@@ -244,5 +244,42 @@ describe('Navbar Component Tests', () => {
     fireEvent.click(screen.getByTestId('mobile-menu-toggle'));
     expect(screen.queryByTestId('mobile-navbar-workspace-link')).toBeNull();
     expect(screen.getByTestId('mobile-navbar-admin-link')).toBeDefined();
+    expect(screen.queryByTestId('navbar-saved-link')).toBeNull();
+    expect(screen.queryByTestId('mobile-navbar-saved-link')).toBeNull();
+  });
+
+  it('10. Saved listings link is shown for BUYER/OWNER/AGENT and hidden for GUEST', () => {
+    vi.spyOn(AuthContextModule, 'useAuth').mockReturnValue({
+      user: null,
+      isAuthenticated: false,
+      isLoading: false,
+      login: vi.fn(),
+      register: vi.fn(),
+      logout: vi.fn(),
+      refreshUser: vi.fn(),
+    });
+
+    const { unmount } = render(<Navbar />);
+    expect(screen.queryByTestId('navbar-saved-link')).toBeNull();
+    unmount();
+
+    vi.spyOn(AuthContextModule, 'useAuth').mockReturnValue({
+      user: {
+        id: 'usr_buyer',
+        email: 'buyer@test.com',
+        fullName: 'Nguyen Buyer',
+        role: 'BUYER',
+      },
+      isAuthenticated: true,
+      isLoading: false,
+      login: vi.fn(),
+      register: vi.fn(),
+      logout: vi.fn(),
+      refreshUser: vi.fn(),
+    });
+
+    render(<Navbar />);
+    const savedLink = screen.getByTestId('navbar-saved-link');
+    expect(savedLink.getAttribute('href')).toBe('/tin-da-luu');
   });
 });

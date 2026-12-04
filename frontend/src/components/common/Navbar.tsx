@@ -4,12 +4,14 @@ import React, { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
+import { useSavedListings } from '@/context/SavedListingsContext';
 import { Role } from '@/types';
 import { useDictionary, useLocalizedHref } from '@/i18n';
 import { LanguageSwitcher } from './LanguageSwitcher';
 
 export function Navbar() {
   const { user, isAuthenticated, logout } = useAuth();
+  const { savedCount } = useSavedListings();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const router = useRouter();
   const dict = useDictionary();
@@ -91,6 +93,23 @@ export function Navbar() {
           >
             {dict.Navbar.forRent}
           </Link>
+          {isAuthenticated && user && user.role !== 'ADMIN' && (
+            <Link
+              href={localizeHref('/tin-da-luu')}
+              className="text-sm font-medium text-[#475569] hover:text-[#0F766E] transition-colors flex items-center gap-1"
+              data-testid="navbar-saved-link"
+            >
+              <span className="material-symbols-outlined text-base text-rose-500">
+                favorite
+              </span>
+              <span>{dict.Navbar.savedListings}</span>
+              {savedCount > 0 && (
+                <span className="ml-0.5 px-1.5 py-0.2 rounded-full bg-rose-50 text-rose-600 border border-rose-200 text-[11px] font-semibold">
+                  {savedCount}
+                </span>
+              )}
+            </Link>
+          )}
           {isAuthenticated && user && (user.role === 'OWNER' || user.role === 'AGENT') && (
             <Link
               href={localizeHref('/quan-ly')}
@@ -200,11 +219,29 @@ export function Navbar() {
           >
             {dict.Navbar.forRent}
           </Link>
+          {isAuthenticated && user && user.role !== 'ADMIN' && (
+            <Link
+              href={localizeHref('/tin-da-luu')}
+              onClick={() => setIsMenuOpen(false)}
+              className="flex items-center gap-1.5 text-sm font-medium text-[#475569] hover:text-[#0F766E] py-2"
+              data-testid="mobile-navbar-saved-link"
+            >
+              <span className="material-symbols-outlined text-base text-rose-500">
+                favorite
+              </span>
+              <span>{dict.Navbar.savedListings}</span>
+              {savedCount > 0 && (
+                <span className="px-1.5 py-0.2 rounded-full bg-rose-50 text-rose-600 border border-rose-200 text-[11px] font-semibold">
+                  {savedCount}
+                </span>
+              )}
+            </Link>
+          )}
           {isAuthenticated && user && (user.role === 'OWNER' || user.role === 'AGENT') && (
             <Link
               href={localizeHref('/quan-ly')}
               onClick={() => setIsMenuOpen(false)}
-              className="block text-sm font-semibold text-[#0F766E] hover:text-[#0D655E] py-2 flex items-center gap-1"
+              className="flex items-center gap-1 text-sm font-semibold text-[#0F766E] hover:text-[#0D655E] py-2"
               data-testid="mobile-navbar-workspace-link"
             >
               <span className="material-symbols-outlined text-base">dashboard</span>

@@ -281,10 +281,9 @@ describe('PHASE 2E-2C — Property Detail & Contact Requests', () => {
       expect(screen.getByText('Căn hộ chung cư')).toBeDefined();
       expect(screen.getByText('BDS-LISTST01')).toBeDefined();
 
-      // Roadmap save button is disabled with upcoming notice
-      const saveBtn = screen.getByRole('button', { name: /Lưu tin/i });
-      expect(saveBtn.hasAttribute('disabled')).toBe(true);
-      expect(screen.getByText(/Sắp ra mắt/i)).toBeDefined();
+      // Live Save button links to login when unauthenticated
+      const saveLink = screen.getByRole('link', { name: /Đăng nhập để lưu tin/i });
+      expect(saveLink.getAttribute('href')).toContain('/login?returnUrl=');
     });
 
     it('handles clipboard share action and shows feedback', async () => {

@@ -5,6 +5,7 @@ import { notFound } from 'next/navigation';
 import { setRequestLocale } from 'next-intl/server';
 import '../globals.css';
 import { AuthProvider } from '@/context/AuthContext';
+import { SavedListingsProvider } from '@/context/SavedListingsContext';
 import { AiAssistantWidget } from '@/components/assistant/AiAssistantWidget';
 import { AppLocaleProvider } from '@/i18n';
 import { getDictionary } from '@/i18n/dictionaries';
@@ -50,6 +51,12 @@ export default async function LocaleRootLayout({
   return (
     <html lang={locale} className={beVietnamPro.variable} suppressHydrationWarning>
       <head>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link
+          rel="preconnect"
+          href="https://fonts.gstatic.com"
+          crossOrigin="anonymous"
+        />
         {/* eslint-disable-next-line @next/next/no-page-custom-font */}
         <link
           rel="stylesheet"
@@ -62,8 +69,10 @@ export default async function LocaleRootLayout({
       >
         <AppLocaleProvider locale={locale} messages={messages} prefixEnabled={true}>
           <AuthProvider>
-            {children}
-            <AiAssistantWidget />
+            <SavedListingsProvider>
+              {children}
+              <AiAssistantWidget />
+            </SavedListingsProvider>
           </AuthProvider>
         </AppLocaleProvider>
       </body>

@@ -27,6 +27,8 @@ import {
   AdminAgentOption,
   AdminMlsSharesResponse,
   Role,
+  SavedListingIdsResponse,
+  SavedListingsResponse,
 } from '@/types';
 
 export class ApiClientError extends Error {
@@ -555,6 +557,46 @@ class ApiClient {
         method: 'POST',
         body: JSON.stringify({ reason }),
       },
+    );
+  }
+
+  // ── Saved Listings (BFF) ────────────────────────────────────
+
+  public async getSavedListingIds(): Promise<SavedListingIdsResponse> {
+    return this.request<SavedListingIdsResponse>('/api/saved-listings/ids', {
+      method: 'GET',
+    });
+  }
+
+  public async getSavedListings(params?: {
+    page?: number;
+    limit?: number;
+  }): Promise<SavedListingsResponse> {
+    const query = new URLSearchParams();
+    if (params?.page) query.set('page', String(params.page));
+    if (params?.limit) query.set('limit', String(params.limit));
+    const qs = query.toString();
+    return this.request<SavedListingsResponse>(
+      `/api/saved-listings${qs ? `?${qs}` : ''}`,
+      { method: 'GET' },
+    );
+  }
+
+  public async saveListing(
+    listingId: string,
+  ): Promise<{ saved: boolean; listingId: string }> {
+    return this.request<{ saved: boolean; listingId: string }>(
+      `/api/saved-listings/${encodeURIComponent(listingId)}`,
+      { method: 'POST' },
+    );
+  }
+
+  public async unsaveListing(
+    listingId: string,
+  ): Promise<{ saved: boolean; listingId: string }> {
+    return this.request<{ saved: boolean; listingId: string }>(
+      `/api/saved-listings/${encodeURIComponent(listingId)}`,
+      { method: 'DELETE' },
     );
   }
 }
