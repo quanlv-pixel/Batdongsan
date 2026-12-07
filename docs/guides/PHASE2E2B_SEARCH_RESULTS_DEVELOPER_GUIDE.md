@@ -26,23 +26,23 @@ Trang kết quả tìm kiếm được triển khai theo cấu trúc route đa n
 ```mermaid
 flowchart TD
     subgraph ClientBrowser["Trình Duyệt Người Dùng (Client Browser)"]
-        Hero["HeroSearchBox (Trang Chủ)"] -->|Submit Form| NavSearch["URL: /vi/bat-dong-san?..."]
+        Hero["HeroSearchBox (Trang Chủ)"] -->|"Submit Form"| NavSearch["URL: /vi/bat-dong-san?..."]
         NavSearch --> ServerRoute["Next.js Server Component (bat-dong-san/page.tsx)"]
 
-        QuickBar["SearchQuickBar (Preset Filter)"] -->|router.push| NavSearch
-        Sidebar["SearchFilterSidebar (Desktop)"] -->|router.push| NavSearch
-        MobileDrawer["MobileFilterDrawer (Mobile)"] -->|router.push| NavSearch
-        Tags["ActiveFilterTags (Remove / Clear All)"] -->|router.push| NavSearch
-        Pagination["SearchPagination (Page Next/Prev)"] -->|Link href| NavSearch
+        QuickBar["SearchQuickBar (Preset Filter)"] -->|"router.push"| NavSearch
+        Sidebar["SearchFilterSidebar (Desktop)"] -->|"router.push"| NavSearch
+        MobileDrawer["MobileFilterDrawer (Mobile)"] -->|"router.push"| NavSearch
+        Tags["ActiveFilterTags (Remove / Clear All)"] -->|"router.push"| NavSearch
+        Pagination["SearchPagination (Page Next/Prev)"] -->|"Link href"| NavSearch
     end
 
     subgraph NextServer["Next.js 16 App Router (BFF / SSR)"]
         ServerRoute --> ParseParams["parseListingsSearchParams(rawSearchParams)"]
         ParseParams --> FetchAPI["fetchPublicListings(query)"]
-        FetchAPI -->|HTTP GET /api/listings| NestBackend["NestJS Backend API (Port 3001)"]
-        NestBackend -->|Prisma Query| PostgreSQL["PostgreSQL 16 (Native Service)"]
-        PostgreSQL -->|Records| NestBackend
-        NestBackend -->|Envelope {data, meta}| FetchAPI
+        FetchAPI -->|"HTTP GET /api/listings"| NestBackend["NestJS Backend API (Port 3001)"]
+        NestBackend -->|"Prisma Query"| PostgreSQL["PostgreSQL 16 (Native Service)"]
+        PostgreSQL -->|"Records"| NestBackend
+        NestBackend -->|"Envelope {data, meta}"| FetchAPI
         FetchAPI --> SearchResultsView["SearchResultsView (Render Shell + Slices)"]
     end
 
