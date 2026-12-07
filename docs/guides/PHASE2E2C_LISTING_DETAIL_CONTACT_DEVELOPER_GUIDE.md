@@ -33,7 +33,7 @@ Trang chi tiết được triển khai trên cấu trúc route động đa ngôn
 ```mermaid
 flowchart TD
     subgraph ClientBrowser["Trình Duyệt Khách Hàng (Client Browser)"]
-        NavSearch["Trang Tìm Kiếm / Trang Chủ"] -->|Click Listing Card| DetailPageURL["URL: /[locale]/bat-dong-san/[id]"]
+        NavSearch["Trang Tìm Kiếm / Trang Chủ"] -->|"Click Listing Card"| DetailPageURL["URL: /[locale]/bat-dong-san/[id]"]
         DetailPageURL --> NextServer["Next.js 16 Server Component (Page.tsx)"]
 
         subgraph DetailUI["Giao Diện Chi Tiết Bất Động Sản"]
@@ -49,19 +49,19 @@ flowchart TD
     subgraph NextServerContext["Next.js Server (BFF / SSR / Metadata)"]
         NextServer --> LayoutMeta["generateMetadata (Canonical, Hreflang, OpenGraph)"]
         NextServer --> FetchDetail["fetchPublicListingDetail(id)"]
-        FetchDetail -->|HTTP GET /api/listings/:id| NestListings["NestJS ListingsController (Port 3001)"]
+        FetchDetail -->|"HTTP GET /api/listings/:id"| NestListings["NestJS ListingsController (Port 3001)"]
 
-        ContactCard -->|POST /api/contact-requests| BFFContactRoute["Next.js BFF Handler (/api/contact-requests/route.ts)"]
-        BFFContactRoute -->|Extract batdongsan_session Cookie| ForwardReq["Chuyển tiếp HTTP POST kèm Authorization Bearer"]
+        ContactCard -->|"POST /api/contact-requests"| BFFContactRoute["Next.js BFF Handler (/api/contact-requests/route.ts)"]
+        BFFContactRoute -->|"Extract batdongsan_session Cookie"| ForwardReq["Chuyển tiếp HTTP POST kèm Authorization Bearer"]
     end
 
     subgraph BackendDatabase["NestJS Backend & Cơ Sở Dữ Liệu"]
-        NestListings -->|Prisma findFirst status=APPROVED| DB[(PostgreSQL 16 Service)]
-        ForwardReq -->|POST /api/contact-requests| NestContact["NestJS ContactRequestsController"]
-        NestContact -->|Validate DTO, Consent, Roles, Self-Listing| DB
-        DB -->|Tạo bản ghi ContactRequest| NestContact
-        NestContact -->|HTTP 201 Created {id, status, ...}| BFFContactRoute
-        BFFContactRoute -->|HTTP 201 JSON| ContactCard
+        NestListings -->|"Prisma findFirst status=APPROVED"| DB[("PostgreSQL 16 Service")]
+        ForwardReq -->|"POST /api/contact-requests"| NestContact["NestJS ContactRequestsController"]
+        NestContact -->|"Validate DTO, Consent, Roles, Self-Listing"| DB
+        DB -->|"Tạo bản ghi ContactRequest"| NestContact
+        NestContact -->|"HTTP 201 Created {id, status, ...}"| BFFContactRoute
+        BFFContactRoute -->|"HTTP 201 JSON"| ContactCard
     end
 ```
 
@@ -117,7 +117,7 @@ sequenceDiagram
     alt Cookie không tồn tại
         BFF-->>Contact: HTTP 401 Unauthorized
     else Cookie hợp lệ
-        BFF->>Nest: POST /api/contact-requests (Authorization: Bearer <token>)
+        BFF->>Nest: POST /api/contact-requests (Authorization: Bearer [token])
         Note over Nest: JwtAuthGuard & RolesGuard
         alt User có Role ADMIN
             Nest-->>BFF: HTTP 403 Forbidden (Admin không được tạo contact request)
