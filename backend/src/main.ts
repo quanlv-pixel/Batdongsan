@@ -19,9 +19,14 @@ async function bootstrap() {
     }),
   );
 
-  // CORS — restrict origins in production via environment variable
+  // CORS — restrict origins in production via environment variable (supports comma-separated list)
+  const rawOrigins = process.env.CORS_ORIGIN ?? 'http://localhost:3000';
+  const origins = rawOrigins
+    .split(',')
+    .map((o) => o.trim())
+    .filter(Boolean);
   app.enableCors({
-    origin: process.env.CORS_ORIGIN ?? 'http://localhost:3000',
+    origin: origins.length <= 1 ? (origins[0] ?? 'http://localhost:3000') : origins,
     credentials: true,
   });
 

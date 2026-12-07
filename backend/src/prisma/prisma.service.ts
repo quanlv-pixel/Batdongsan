@@ -4,6 +4,25 @@ import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient } from '../generated/prisma/client.js';
 import { initEnvironment } from '../config/env.config.js';
 
+function shouldUseSsl(connectionString?: string): boolean {
+  if (process.env.DATABASE_SSL === 'false') {
+    return false;
+  }
+  if (process.env.DATABASE_SSL === 'true') {
+    return true;
+  }
+  if (!connectionString) {
+    return false;
+  }
+  if (connectionString.includes('sslmode=disable')) {
+    return false;
+  }
+  if (/sslmode=(require|prefer|no-verify|verify-ca|verify-full)/i.test(connectionString)) {
+    return true;
+  }
+  return !/localhost|127\.0\.0\.1|::1/i.test(connectionString);
+}
+
 @Injectable()
 export class PrismaService extends PrismaClient implements OnModuleInit, OnModuleDestroy {
   private pool: pg.Pool;
@@ -11,7 +30,16 @@ export class PrismaService extends PrismaClient implements OnModuleInit, OnModul
   constructor() {
     initEnvironment();
     const connectionString = process.env.DATABASE_URL;
-    const pool = new pg.Pool({ connectionString });
+    const pool = new pg.Pool({
+      connectionString,
+      max: 10,
+      idleTimeoutMillis: 30_000,
+      connectionTimeoutMillis: 10_000,
+      ...(shouldUseSsl(connectionString) ? { ssl: { rejectUnauthorized: false } } : {}),
+    });
+    pool.on('error', (err) => {
+      console.error('[PrismaService] Unexpected PostgreSQL pool error:', err.message);
+    });
     const adapter = new PrismaPg(pool);
     super({ adapter });
     this.pool = pool;
