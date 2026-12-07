@@ -154,14 +154,18 @@ export function HeroSearchBox() {
   };
 
   return (
-    <section className="relative pt-10 pb-16 lg:pt-12 lg:pb-20 overflow-hidden bg-gradient-to-b from-[#F1F5F9] to-[#F8FAFC] border-b border-[#E2E8F0]">
+    <section className="relative pt-10 pb-16 lg:pt-12 lg:pb-20 overflow-hidden bg-slate-900 bg-[url('/images/hero-bg.jpg')] bg-cover bg-center bg-no-repeat border-b border-[#E2E8F0]">
+      <div
+        aria-hidden="true"
+        className="absolute inset-0 bg-gradient-to-b from-slate-950/55 via-slate-950/45 to-slate-950/55 pointer-events-none"
+      />
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
         {/* Headline & Subtitle */}
         <div className="text-center max-w-3xl mx-auto mb-8 lg:mb-10">
-          <h1 className="text-3xl sm:text-4xl lg:text-[42px] font-bold text-[#142B4A] leading-tight tracking-tight mb-3">
+          <h1 className="text-3xl sm:text-4xl lg:text-[42px] font-bold text-white drop-shadow-sm leading-tight tracking-tight mb-3">
             {dict.HeroSearch.title}
           </h1>
-          <p className="text-base lg:text-lg text-[#475569] max-w-2xl mx-auto">
+          <p className="text-base lg:text-lg text-slate-100 drop-shadow-xs max-w-2xl mx-auto">
             {dict.HeroSearch.subtitle}
           </p>
         </div>
