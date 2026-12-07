@@ -49,7 +49,7 @@ export function AdminRequestsTab({ locale }: AdminRequestsTabProps) {
   const [historyLogs, setHistoryLogs] = useState<RequestAssignmentHistoryItem[]>([]);
   const [isLoadingHistory, setIsLoadingHistory] = useState<boolean>(false);
 
-  // Load active agents for dropdowns
+  // Load active agents for dropdowns (also refreshes on background sync)
   useEffect(() => {
     let ignore = false;
     apiClient
@@ -61,7 +61,7 @@ export function AdminRequestsTab({ locale }: AdminRequestsTabProps) {
     return () => {
       ignore = true;
     };
-  }, []);
+  }, [refreshKey]);
 
   useEffect(() => {
     let ignore = false;
@@ -93,6 +93,23 @@ export function AdminRequestsTab({ locale }: AdminRequestsTabProps) {
       ignore = true;
     };
   }, [statusFilter, unassignedOnly, refreshKey, locale]);
+
+  // Silent background sync with shared database (focus, tab visible, and 15s polling)
+  useEffect(() => {
+    const sync = () => {
+      if (document.visibilityState === 'visible') {
+        setRefreshKey((k) => k + 1);
+      }
+    };
+    window.addEventListener('focus', sync);
+    document.addEventListener('visibilitychange', sync);
+    const intervalId = window.setInterval(sync, 15_000);
+    return () => {
+      window.removeEventListener('focus', sync);
+      document.removeEventListener('visibilitychange', sync);
+      window.clearInterval(intervalId);
+    };
+  }, []);
 
   // First Assign Handler
   const openAssignModal = (req: AdminContactRequestItem) => {
