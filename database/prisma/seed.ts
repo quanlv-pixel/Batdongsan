@@ -35,8 +35,18 @@ if (!rawPassword || obviousPlaceholders.includes(rawPassword.trim())) {
   );
 }
 
+const useSsl =
+  process.env.DATABASE_SSL === 'true' ||
+  (/sslmode=(require|prefer|no-verify|verify-ca|verify-full)/i.test(connectionString) ||
+    (process.env.DATABASE_SSL !== 'false' &&
+      !connectionString.includes('sslmode=disable') &&
+      !/localhost|127\.0\.0\.1|::1/i.test(connectionString)));
+
 // Initialize Prisma client with driver adapter
-const pool = new pg.Pool({ connectionString });
+const pool = new pg.Pool({
+  connectionString,
+  ...(useSsl ? { ssl: { rejectUnauthorized: false } } : {}),
+});
 const adapter = new PrismaPg(pool);
 const prisma = new PrismaClient({ adapter });
 
