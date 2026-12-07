@@ -159,30 +159,7 @@ export function PropertyContactCard({ listing }: PropertyContactCardProps) {
                 </span>
                 <span>{dict.PropertyDetail.contact.successTitle}</span>
               </div>
-              <p>
-                {dict.PropertyDetail.contact.successMessage.includes('{id}') ? (
-                  <>
-                    {dict.PropertyDetail.contact.successMessage.split('{id}')[0]}
-                    <span
-                      data-testid="contact-success-request-id"
-                      className="font-mono font-bold"
-                    >
-                      {submittedRequestId.slice(0, 8).toUpperCase()}
-                    </span>
-                    {dict.PropertyDetail.contact.successMessage.split('{id}')[1]}
-                  </>
-                ) : (
-                  <>
-                    {dict.PropertyDetail.contact.successMessage}{' '}
-                    <span
-                      data-testid="contact-success-request-id"
-                      className="font-mono font-bold"
-                    >
-                      {submittedRequestId.slice(0, 8).toUpperCase()}
-                    </span>
-                  </>
-                )}
-              </p>
+              <p>{dict.PropertyDetail.contact.successMessage}</p>
             </div>
 
             <button

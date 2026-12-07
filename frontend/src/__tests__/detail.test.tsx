@@ -519,7 +519,11 @@ describe('PHASE 2E-2C — Property Detail & Contact Requests', () => {
           contactConsent: true,
         });
         expect(screen.getByText('Gửi yêu cầu thành công!')).toBeDefined();
-        expect(screen.getByText(/REQ_1234/)).toBeDefined();
+        expect(
+          screen.getByText('Yêu cầu liên hệ của bạn đã được ghi nhận trên hệ thống.'),
+        ).toBeDefined();
+        expect(screen.queryByTestId('contact-success-request-id')).toBeNull();
+        expect(screen.queryByText(/REQ_1234/)).toBeNull();
       });
 
       createRequestSpy.mockRestore();

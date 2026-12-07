@@ -550,7 +550,7 @@
       "submitButton": "Submit Contact Request",
       "submitting": "Submitting request...",
       "successTitle": "Request Submitted Successfully!",
-      "successMessage": "Your contact request (ID: #{id}) has been recorded on the platform.",
+      "successMessage": "Your contact request has been recorded on the platform.",
       "sendAnother": "Send another request",
       "errorSelfListing": "You cannot submit a contact request for your own listing.",
       "errorAdminRole": "Administrator accounts cannot create contact requests.",

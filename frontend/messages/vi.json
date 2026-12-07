@@ -550,7 +550,7 @@
       "submitButton": "Gửi yêu cầu liên hệ",
       "submitting": "Đang gửi yêu cầu...",
       "successTitle": "Gửi yêu cầu thành công!",
-      "successMessage": "Yêu cầu liên hệ của bạn (mã: #{id}) đã được ghi nhận trên hệ thống.",
+      "successMessage": "Yêu cầu liên hệ của bạn đã được ghi nhận trên hệ thống.",
       "sendAnother": "Gửi yêu cầu khác",
       "errorSelfListing": "Bạn không thể gửi yêu cầu liên hệ cho bất động sản của chính mình.",
       "errorAdminRole": "Tài khoản Quản trị viên không thể tạo yêu cầu liên hệ khách hàng.",
