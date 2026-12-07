@@ -50,6 +50,23 @@ export function AdminMlsTab({ locale }: AdminMlsTabProps) {
     };
   }, [refreshKey, locale]);
 
+  // Silent background sync with shared database (focus, tab visible, and 15s polling)
+  useEffect(() => {
+    const sync = () => {
+      if (document.visibilityState === 'visible') {
+        setRefreshKey((k) => k + 1);
+      }
+    };
+    window.addEventListener('focus', sync);
+    document.addEventListener('visibilitychange', sync);
+    const intervalId = window.setInterval(sync, 15_000);
+    return () => {
+      window.removeEventListener('focus', sync);
+      document.removeEventListener('visibilitychange', sync);
+      window.clearInterval(intervalId);
+    };
+  }, []);
+
   const openRevokeModal = (share: AdminMlsShareItem) => {
     setRevokingShare(share);
     setRevokeReason('');
