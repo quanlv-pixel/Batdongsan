@@ -1,8 +1,10 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { JwtModule, JwtService } from '@nestjs/jwt';
 import {
+  BadRequestException,
   ExecutionContext,
   ForbiddenException,
+  NotFoundException,
   UnauthorizedException,
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
@@ -24,7 +26,9 @@ describe('AuthModule Unit Tests', () => {
 
   // In-memory mock database store keyed by user id (supports multiple accounts per email)
   let usersStore: Map<string, any>;
+  let auditLogsStore: any[];
   let nextUserId = 1;
+  let nextAuditId = 1;
 
   const projectUser = (found: any, select?: Record<string, boolean>) => {
     if (!select) return found;
@@ -83,12 +87,48 @@ describe('AuthModule Unit Tests', () => {
           createdAt: newUser.createdAt,
         };
       }),
+      update: vi.fn(async ({ where, data }: { where: { id: string }; data: any }) => {
+        const existing = usersStore.get(where.id);
+        if (!existing) throw new Error('User not found');
+        const updated = { ...existing, ...data, updatedAt: new Date() };
+        usersStore.set(where.id, updated);
+        return updated;
+      }),
     },
+    auditLog: {
+      create: vi.fn(async ({ data }: { data: any }) => {
+        const record = {
+          id: `audit_${nextAuditId++}`,
+          ...data,
+          createdAt: new Date(),
+        };
+        auditLogsStore.push(record);
+        return record;
+      }),
+      findFirst: vi.fn(async ({ where }: { where: any }) => {
+        const matches = auditLogsStore.filter((item) => {
+          if (where?.entityType && item.entityType !== where.entityType) return false;
+          if (where?.entityId && item.entityId !== where.entityId) return false;
+          if (where?.action && item.action !== where.action) return false;
+          return true;
+        });
+        return matches.length > 0 ? matches[matches.length - 1] : null;
+      }),
+      update: vi.fn(async ({ where, data }: { where: { id: string }; data: any }) => {
+        const idx = auditLogsStore.findIndex((item) => item.id === where.id);
+        if (idx === -1) throw new Error('AuditLog not found');
+        auditLogsStore[idx] = { ...auditLogsStore[idx], ...data };
+        return auditLogsStore[idx];
+      }),
+    },
+    $transaction: vi.fn(async (cb: (tx: any) => Promise<any>) => cb(mockPrismaService)),
   };
 
   beforeEach(async () => {
     usersStore = new Map();
+    auditLogsStore = [];
     nextUserId = 1;
+    nextAuditId = 1;
 
     const module: TestingModule = await Test.createTestingModule({
       imports: [
@@ -550,6 +590,170 @@ describe('AuthModule Unit Tests', () => {
       } as unknown as ExecutionContext;
 
       expect(rolesGuard.canActivate(context)).toBe(true);
+    });
+  });
+
+  // ─────────────────────────────────────────────────────────────
+  // 5. Forgot Password via Gmail OTP Flow
+  // ─────────────────────────────────────────────────────────────
+  describe('Forgot Password via Gmail OTP', () => {
+    it('should request OTP (dev_console fallback), verify OTP, reset password, and prevent OTP reuse', async () => {
+      const passwordHash = await bcrypt.hash('OldPassword123!', 10);
+      usersStore.set('usr_reset_1', {
+        id: 'usr_reset_1',
+        email: 'reset.user@gmail.com',
+        passwordHash,
+        fullName: 'Reset User',
+        role: Role.BUYER,
+        registrationIntent: RegistrationIntent.BUYER,
+        isActive: true,
+        createdAt: new Date(),
+      });
+
+      const consoleSpy = vi.spyOn(console, 'info').mockImplementation(() => {});
+
+      const reqRes = await authService.requestPasswordReset({
+        email: 'reset.user@gmail.com',
+      });
+      expect(reqRes).toMatchObject({
+        sent: true,
+        deliveryMode: 'dev_console',
+        email: 'reset.user@gmail.com',
+        userId: 'usr_reset_1',
+        expiresInSeconds: 600,
+      });
+      // Plaintext OTP must never be returned in JSON response
+      expect((reqRes as any).code).toBeUndefined();
+
+      const loggedCall = consoleSpy.mock.calls.find((c) =>
+        String(c[0]).includes('Password reset OTP for reset.user@gmail.com:'),
+      );
+      expect(loggedCall).toBeDefined();
+      const otpMatch = String(loggedCall![0]).match(/(\d{6})$/);
+      expect(otpMatch).not.toBeNull();
+      const otpCode = otpMatch![1];
+
+      // Wrong code fails and increments failedAttempts
+      await expect(
+        authService.verifyPasswordResetCode({
+          email: 'reset.user@gmail.com',
+          code: otpCode === '000000' ? '111111' : '000000',
+        }),
+      ).rejects.toThrow(BadRequestException);
+
+      // Correct code succeeds
+      const verifyRes = await authService.verifyPasswordResetCode({
+        email: 'reset.user@gmail.com',
+        code: otpCode,
+      });
+      expect(verifyRes).toEqual({
+        verified: true,
+        email: 'reset.user@gmail.com',
+        userId: 'usr_reset_1',
+      });
+
+      // Reset password
+      const resetRes = await authService.resetPassword({
+        email: 'reset.user@gmail.com',
+        code: otpCode,
+        newPassword: 'NewStrongPassword99!',
+      });
+      expect(resetRes.success).toBe(true);
+
+      // Old password fails; new password succeeds
+      await expect(
+        authService.login({
+          email: 'reset.user@gmail.com',
+          password: 'OldPassword123!',
+        }),
+      ).rejects.toThrow(UnauthorizedException);
+
+      const newLogin = await authService.login({
+        email: 'reset.user@gmail.com',
+        password: 'NewStrongPassword99!',
+      });
+      expect(newLogin.user?.id).toBe('usr_reset_1');
+
+      // Reusing the same OTP fails
+      await expect(
+        authService.resetPassword({
+          email: 'reset.user@gmail.com',
+          code: otpCode,
+          newPassword: 'AnotherPassword88!',
+        }),
+      ).rejects.toThrow(BadRequestException);
+
+      consoleSpy.mockRestore();
+    });
+
+    it('should throw NotFoundException when email has no active account', async () => {
+      await expect(
+        authService.requestPasswordReset({ email: 'missing@gmail.com' }),
+      ).rejects.toThrow(NotFoundException);
+    });
+
+    it('should require account selection when multiple active accounts share the email', async () => {
+      const passwordHash = await bcrypt.hash('Pass12345!', 10);
+      usersStore.set('usr_multi_a', {
+        id: 'usr_multi_a',
+        email: 'shared@gmail.com',
+        passwordHash,
+        fullName: 'Buyer Profile',
+        role: Role.BUYER,
+        isActive: true,
+        createdAt: new Date('2026-01-01'),
+      });
+      usersStore.set('usr_multi_b', {
+        id: 'usr_multi_b',
+        email: 'shared@gmail.com',
+        passwordHash,
+        fullName: 'Owner Profile',
+        role: Role.OWNER,
+        isActive: true,
+        createdAt: new Date('2026-01-02'),
+      });
+
+      const res = await authService.requestPasswordReset({ email: 'shared@gmail.com' });
+      expect((res as any).requiresAccountSelection).toBe(true);
+      expect((res as any).accounts).toHaveLength(2);
+    });
+
+    it('should lock OTP after 5 failed verification attempts', async () => {
+      const passwordHash = await bcrypt.hash('Pass12345!', 10);
+      usersStore.set('usr_lock_1', {
+        id: 'usr_lock_1',
+        email: 'lock@gmail.com',
+        passwordHash,
+        fullName: 'Lock User',
+        role: Role.BUYER,
+        isActive: true,
+        createdAt: new Date(),
+      });
+
+      const consoleSpy = vi.spyOn(console, 'info').mockImplementation(() => {});
+      await authService.requestPasswordReset({ email: 'lock@gmail.com' });
+      const logged = String(consoleSpy.mock.calls.at(-1)?.[0] ?? '');
+      const otpCode = logged.match(/(\d{6})$/)![1];
+      const wrongCode = otpCode === '000000' ? '111111' : '000000';
+
+      for (let i = 0; i < 5; i++) {
+        await expect(
+          authService.verifyPasswordResetCode({
+            email: 'lock@gmail.com',
+            code: wrongCode,
+          }),
+        ).rejects.toThrow(BadRequestException);
+      }
+
+      // Even the real code is now locked
+      await expect(
+        authService.verifyPasswordResetCode({
+          email: 'lock@gmail.com',
+          code: otpCode,
+        }),
+      ).rejects.toThrow(/Too many failed attempts/i);
+
+      consoleSpy.mockRestore();
     });
   });
 });
