@@ -3,7 +3,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { render, screen, fireEvent, waitFor, act } from '@testing-library/react';
 import LoginPage from '@/app/[locale]/login/page';
 import * as AuthContextModule from '@/context/AuthContext';
-import { ApiClientError } from '@/lib/api-client';
+import { apiClient, ApiClientError } from '@/lib/api-client';
 
 const { mockPush, mockSearchParamsRef } = vi.hoisted(() => ({
   mockPush: vi.fn(),
@@ -144,7 +144,7 @@ describe('LoginPage Component Tests', () => {
     });
   });
 
-  it('5. Forgot password modal: opens and clearly explains GAP-03 deferred notice', () => {
+  it('5. Forgot password modal: completes 3-step Gmail OTP recovery and returns to login', async () => {
     vi.spyOn(AuthContextModule, 'useAuth').mockReturnValue({
       user: null,
       isAuthenticated: false,
@@ -155,14 +155,98 @@ describe('LoginPage Component Tests', () => {
       refreshUser: vi.fn(),
     });
 
+    const reqSpy = vi.spyOn(apiClient, 'requestPasswordReset').mockResolvedValueOnce({
+      sent: true,
+      deliveryMode: 'gmail',
+      email: 'buyer@gmail.com',
+      userId: 'usr_1',
+      expiresInSeconds: 600,
+    });
+    const verifySpy = vi.spyOn(apiClient, 'verifyPasswordResetCode').mockResolvedValueOnce({
+      verified: true,
+      email: 'buyer@gmail.com',
+      userId: 'usr_1',
+    });
+    const resetSpy = vi.spyOn(apiClient, 'resetPassword').mockResolvedValueOnce({
+      success: true,
+      message: 'Password reset successfully',
+    });
+
     render(<LoginPage />);
 
     fireEvent.click(screen.getByText('Quên mật khẩu?'));
     expect(screen.getByText('Khôi phục mật khẩu')).toBeDefined();
-    expect(screen.getByText(/Tính năng đang trong lộ trình phát triển/i)).toBeDefined();
 
-    fireEvent.click(screen.getByText('Đã hiểu'));
-    expect(screen.queryByText('Khôi phục mật khẩu')).toBeNull();
+    // Step 1: Enter email and request OTP
+    fireEvent.change(screen.getByTestId('forgot-email-input'), {
+      target: { value: 'buyer@gmail.com' },
+    });
+    await act(async () => {
+      fireEvent.click(screen.getByTestId('forgot-send-code-btn'));
+    });
+
+    expect(reqSpy).toHaveBeenCalledWith({
+      email: 'buyer@gmail.com',
+      userId: undefined,
+    });
+
+    // Step 2: Enter 6-digit OTP and verify
+    await waitFor(() => {
+      expect(screen.getByTestId('forgot-otp-input')).toBeDefined();
+    });
+    fireEvent.change(screen.getByTestId('forgot-otp-input'), {
+      target: { value: '482910' },
+    });
+    await act(async () => {
+      fireEvent.click(screen.getByTestId('forgot-verify-code-btn'));
+    });
+
+    expect(verifySpy).toHaveBeenCalledWith({
+      email: 'buyer@gmail.com',
+      code: '482910',
+      userId: 'usr_1',
+    });
+
+    // Step 3: Mismatched password check first, then valid reset
+    await waitFor(() => {
+      expect(screen.getByTestId('forgot-new-password-input')).toBeDefined();
+    });
+    fireEvent.change(screen.getByTestId('forgot-new-password-input'), {
+      target: { value: 'NewPassword123!' },
+    });
+    fireEvent.change(screen.getByTestId('forgot-confirm-password-input'), {
+      target: { value: 'Different123!' },
+    });
+    fireEvent.click(screen.getByTestId('forgot-reset-password-btn'));
+    expect(screen.getByTestId('forgot-error-alert').textContent).toContain(
+      'Mật khẩu xác nhận không khớp.',
+    );
+
+    fireEvent.change(screen.getByTestId('forgot-confirm-password-input'), {
+      target: { value: 'NewPassword123!' },
+    });
+    await act(async () => {
+      fireEvent.click(screen.getByTestId('forgot-reset-password-btn'));
+    });
+
+    expect(resetSpy).toHaveBeenCalledWith({
+      email: 'buyer@gmail.com',
+      code: '482910',
+      newPassword: 'NewPassword123!',
+      userId: 'usr_1',
+    });
+
+    // Step 4: Success -> Return to login
+    await waitFor(() => {
+      expect(screen.getByTestId('forgot-back-to-login-btn')).toBeDefined();
+    });
+    fireEvent.click(screen.getByTestId('forgot-back-to-login-btn'));
+
+    expect(screen.queryByTestId('forgot-password-modal')).toBeNull();
+    expect(screen.getByTestId('password-reset-success-banner')).toBeDefined();
+    expect(
+      (screen.getByPlaceholderText('Nhập địa chỉ email của bạn') as HTMLInputElement).value,
+    ).toBe('buyer@gmail.com');
   });
 
   it('6. Remember-me checkbox toggles state and passes rememberMe: true to login()', async () => {

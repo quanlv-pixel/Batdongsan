@@ -340,8 +340,11 @@ describe('Phase 2E-2A.1 Multilingual Foundation (VI / EN) Tests', () => {
       fireEvent.click(screen.getByText('Forgot password?'));
       expect(screen.getByText('Password Recovery')).toBeDefined();
       expect(
-        screen.getByText(/Feature Under Development/i),
+        screen.getByText(
+          /Enter your registered Gmail address to receive a 6-digit verification code/i,
+        ),
       ).toBeDefined();
+      expect(screen.getByText('Send Verification Code')).toBeDefined();
 
       unmount();
 
