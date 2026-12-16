@@ -42,9 +42,15 @@ const useSsl =
       !connectionString.includes('sslmode=disable') &&
       !/localhost|127\.0\.0\.1|::1/i.test(connectionString)));
 
+const normalizedConnectionString =
+  /sslmode=(require|prefer)/i.test(connectionString) &&
+  !/uselibpqcompat=/i.test(connectionString)
+    ? `${connectionString}${connectionString.includes('?') ? '&' : '?'}uselibpqcompat=true`
+    : connectionString;
+
 // Initialize Prisma client with driver adapter
 const pool = new pg.Pool({
-  connectionString,
+  connectionString: normalizedConnectionString,
   ...(useSsl ? { ssl: { rejectUnauthorized: false } } : {}),
 });
 const adapter = new PrismaPg(pool);

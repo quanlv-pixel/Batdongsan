@@ -23,13 +23,25 @@ function shouldUseSsl(connectionString?: string): boolean {
   return !/localhost|127\.0\.0\.1|::1/i.test(connectionString);
 }
 
+function normalizePgConnectionString(connectionString?: string): string | undefined {
+  if (!connectionString) return connectionString;
+  if (
+    /sslmode=(require|prefer)/i.test(connectionString) &&
+    !/uselibpqcompat=/i.test(connectionString)
+  ) {
+    const sep = connectionString.includes('?') ? '&' : '?';
+    return `${connectionString}${sep}uselibpqcompat=true`;
+  }
+  return connectionString;
+}
+
 @Injectable()
 export class PrismaService extends PrismaClient implements OnModuleInit, OnModuleDestroy {
   private pool: pg.Pool;
 
   constructor() {
     initEnvironment();
-    const connectionString = process.env.DATABASE_URL;
+    const connectionString = normalizePgConnectionString(process.env.DATABASE_URL);
     const pool = new pg.Pool({
       connectionString,
       max: 10,
