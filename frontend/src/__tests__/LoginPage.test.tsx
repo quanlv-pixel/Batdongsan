@@ -407,4 +407,82 @@ describe('LoginPage Component Tests', () => {
     });
     expect(mockPush).toHaveBeenCalledWith('/');
   });
+
+  it('10. Multi-account forgot password picker selects account and resets state when changing email', async () => {
+    vi.spyOn(AuthContextModule, 'useAuth').mockReturnValue({
+      user: null,
+      isAuthenticated: false,
+      isLoading: false,
+      login: vi.fn(),
+      register: vi.fn(),
+      logout: vi.fn(),
+      refreshUser: vi.fn(),
+    });
+
+    const reqSpy = vi
+      .spyOn(apiClient, 'requestPasswordReset')
+      .mockResolvedValueOnce({
+        requiresAccountSelection: true,
+        accounts: [
+          { id: 'usr_buyer', email: 'shared@gmail.com', fullName: 'Người Mua', role: 'BUYER' },
+          { id: 'usr_owner', email: 'shared@gmail.com', fullName: 'Chủ Nhà', role: 'OWNER' },
+        ],
+      })
+      .mockResolvedValueOnce({
+        sent: true,
+        deliveryMode: 'gmail',
+        email: 'shared@gmail.com',
+        userId: 'usr_owner',
+        expiresInSeconds: 600,
+      })
+      .mockResolvedValueOnce({
+        sent: true,
+        deliveryMode: 'gmail',
+        email: 'other@gmail.com',
+        userId: 'usr_other',
+        expiresInSeconds: 600,
+      });
+
+    render(<LoginPage />);
+
+    fireEvent.click(screen.getByText('Quên mật khẩu?'));
+    fireEvent.change(screen.getByTestId('forgot-email-input'), {
+      target: { value: 'shared@gmail.com' },
+    });
+    await act(async () => {
+      fireEvent.click(screen.getByTestId('forgot-send-code-btn'));
+    });
+
+    expect(screen.getByText('Chủ Nhà')).toBeDefined();
+    await act(async () => {
+      fireEvent.click(screen.getByText('Chủ Nhà'));
+    });
+
+    expect(reqSpy).toHaveBeenNthCalledWith(2, {
+      email: 'shared@gmail.com',
+      userId: 'usr_owner',
+    });
+
+    await waitFor(() => {
+      expect(screen.getByTestId('forgot-otp-input')).toBeDefined();
+    });
+
+    // Click "Đổi email" in Step 2 -> must clear forgotAccounts & forgotUserId
+    fireEvent.click(screen.getByText('Đổi email'));
+    await waitFor(() => {
+      expect(screen.getByTestId('forgot-email-input')).toBeDefined();
+    });
+
+    fireEvent.change(screen.getByTestId('forgot-email-input'), {
+      target: { value: 'other@gmail.com' },
+    });
+    await act(async () => {
+      fireEvent.click(screen.getByTestId('forgot-send-code-btn'));
+    });
+
+    expect(reqSpy).toHaveBeenNthCalledWith(3, {
+      email: 'other@gmail.com',
+      userId: undefined,
+    });
+  });
 });

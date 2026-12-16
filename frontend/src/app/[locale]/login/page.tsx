@@ -767,6 +767,19 @@ export default function LoginPage() {
                         </span>
                       </button>
                     ))}
+                    <div className="flex justify-end pt-1">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setForgotAccounts(null);
+                          setForgotUserId(undefined);
+                          setForgotError(null);
+                        }}
+                        className="text-xs text-[#475569] hover:text-[#0F766E] font-medium"
+                      >
+                        {dict.LoginPage.forgotModal.changeEmailButton}
+                      </button>
+                    </div>
                   </div>
                 ) : (
                   <form
@@ -858,6 +871,9 @@ export default function LoginPage() {
                     type="button"
                     onClick={() => {
                       setForgotStep('email');
+                      setForgotAccounts(null);
+                      setForgotUserId(undefined);
+                      setForgotCode('');
                       setForgotError(null);
                     }}
                     className="text-[#475569] hover:text-[#0F766E] font-medium"
