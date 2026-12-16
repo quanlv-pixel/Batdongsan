@@ -101,3 +101,61 @@ export async function POST(request: Request) {
     );
   }
 }
+
+export async function PATCH(request: Request) {
+  try {
+    const body = await request.json();
+    const { action, email, code, newPassword, userId } = body ?? {};
+    const backendUrl = getBackendBaseUrl();
+
+    let targetPath = '';
+    const payload: Record<string, unknown> = {};
+
+    if (action === 'request') {
+      targetPath = '/api/auth/forgot-password';
+      payload.email = email;
+    } else if (action === 'verify') {
+      targetPath = '/api/auth/verify-reset-code';
+      payload.email = email;
+      payload.code = code;
+    } else if (action === 'reset') {
+      targetPath = '/api/auth/reset-password';
+      payload.email = email;
+      payload.code = code;
+      payload.newPassword = newPassword;
+    } else {
+      return NextResponse.json(
+        {
+          statusCode: 400,
+          message: 'Invalid password reset action',
+          error: 'Bad Request',
+        },
+        { status: 400 },
+      );
+    }
+
+    if (typeof userId === 'string' && userId.trim().length > 0) {
+      payload.userId = userId;
+    }
+
+    const response = await fetch(`${backendUrl}${targetPath}`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(payload),
+    });
+
+    const data = await response.json();
+    return NextResponse.json(data, { status: response.status });
+  } catch {
+    return NextResponse.json(
+      {
+        statusCode: 500,
+        message: 'Không thể kết nối đến máy chủ khôi phục mật khẩu. Vui lòng thử lại sau.',
+        error: 'Internal Server Error',
+      },
+      { status: 500 },
+    );
+  }
+}

@@ -67,6 +67,45 @@ export interface LoginResponse {
   accounts?: LoginAccountOption[];
 }
 
+export interface PasswordResetRequestInput {
+  email: string;
+  userId?: string;
+}
+
+export interface PasswordResetRequestResponse {
+  sent?: boolean;
+  deliveryMode?: 'gmail' | 'dev_console';
+  email?: string;
+  userId?: string;
+  expiresInSeconds?: number;
+  requiresAccountSelection?: boolean;
+  accounts?: LoginAccountOption[];
+}
+
+export interface VerifyPasswordResetInput {
+  email: string;
+  code: string;
+  userId?: string;
+}
+
+export interface VerifyPasswordResetResponse {
+  verified: boolean;
+  email: string;
+  userId: string;
+}
+
+export interface ResetPasswordInput {
+  email: string;
+  code: string;
+  newPassword: string;
+  userId?: string;
+}
+
+export interface ResetPasswordResponse {
+  success: boolean;
+  message: string;
+}
+
 export interface RegisterRequest {
   email: string;
   password: string;

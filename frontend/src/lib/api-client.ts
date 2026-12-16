@@ -2,8 +2,14 @@ import {
   CurrentUserResponse,
   LoginRequest,
   LoginResponse,
+  PasswordResetRequestInput,
+  PasswordResetRequestResponse,
   RegisterRequest,
   RegisterResponse,
+  ResetPasswordInput,
+  ResetPasswordResponse,
+  VerifyPasswordResetInput,
+  VerifyPasswordResetResponse,
   CreateContactRequestInput,
   ContactRequestResponse,
   MyListingsResponse,
@@ -177,6 +183,33 @@ class ApiClient {
   public async logout(): Promise<{ success: boolean; message: string }> {
     return this.request<{ success: boolean; message: string }>('/api/auth/logout', {
       method: 'POST',
+    });
+  }
+
+  public async requestPasswordReset(
+    data: PasswordResetRequestInput,
+  ): Promise<PasswordResetRequestResponse> {
+    return this.request<PasswordResetRequestResponse>('/api/auth/login', {
+      method: 'PATCH',
+      body: JSON.stringify({ action: 'request', ...data }),
+    });
+  }
+
+  public async verifyPasswordResetCode(
+    data: VerifyPasswordResetInput,
+  ): Promise<VerifyPasswordResetResponse> {
+    return this.request<VerifyPasswordResetResponse>('/api/auth/login', {
+      method: 'PATCH',
+      body: JSON.stringify({ action: 'verify', ...data }),
+    });
+  }
+
+  public async resetPassword(
+    data: ResetPasswordInput,
+  ): Promise<ResetPasswordResponse> {
+    return this.request<ResetPasswordResponse>('/api/auth/login', {
+      method: 'PATCH',
+      body: JSON.stringify({ action: 'reset', ...data }),
     });
   }
 

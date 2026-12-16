@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { POST as loginHandler } from '@/app/api/auth/login/route';
+import { POST as loginHandler, PATCH as passwordResetHandler } from '@/app/api/auth/login/route';
 import { POST as logoutHandler } from '@/app/api/auth/logout/route';
 import { GET as meHandler } from '@/app/api/auth/me/route';
 import { POST as registerHandler } from '@/app/api/auth/register/route';
@@ -451,6 +451,98 @@ describe('BFF Authentication Route Handlers Tests', () => {
 
       expect(res.status).toBe(500);
       expect(data.message).toBe('Không thể kết nối đến máy chủ đăng ký. Vui lòng thử lại sau.');
+    });
+  });
+
+  // ─────────────────────────────────────────────────────────────
+  // E. Password Reset BFF Handler Tests (PATCH /api/auth/login)
+  // ─────────────────────────────────────────────────────────────
+  describe('Password Reset BFF Handler (PATCH /api/auth/login)', () => {
+    it('1. Forwards action=request to /api/auth/forgot-password', async () => {
+      global.fetch = vi.fn().mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        headers: new Headers({ 'content-type': 'application/json' }),
+        json: async () => ({ sent: true, deliveryMode: 'gmail', email: 'user@gmail.com' }),
+      } as unknown as Response);
+
+      const req = new Request('http://localhost:3000/api/auth/login', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'request', email: 'user@gmail.com' }),
+      });
+
+      const res = await passwordResetHandler(req);
+      const data = await res.json();
+
+      expect(res.status).toBe(200);
+      expect(data.sent).toBe(true);
+      expect(global.fetch).toHaveBeenCalledWith(
+        expect.stringContaining('/api/auth/forgot-password'),
+        expect.objectContaining({
+          method: 'POST',
+          body: JSON.stringify({ email: 'user@gmail.com' }),
+        }),
+      );
+    });
+
+    it('2. Forwards action=verify to /api/auth/verify-reset-code', async () => {
+      global.fetch = vi.fn().mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        headers: new Headers({ 'content-type': 'application/json' }),
+        json: async () => ({ verified: true, email: 'user@gmail.com', userId: 'usr_1' }),
+      } as unknown as Response);
+
+      const req = new Request('http://localhost:3000/api/auth/login', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'verify', email: 'user@gmail.com', code: '123456', userId: 'usr_1' }),
+      });
+
+      const res = await passwordResetHandler(req);
+      const data = await res.json();
+
+      expect(res.status).toBe(200);
+      expect(data.verified).toBe(true);
+      expect(global.fetch).toHaveBeenCalledWith(
+        expect.stringContaining('/api/auth/verify-reset-code'),
+        expect.objectContaining({
+          method: 'POST',
+          body: JSON.stringify({ email: 'user@gmail.com', code: '123456', userId: 'usr_1' }),
+        }),
+      );
+    });
+
+    it('3. Forwards action=reset to /api/auth/reset-password and returns 400 for invalid action', async () => {
+      global.fetch = vi.fn().mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        headers: new Headers({ 'content-type': 'application/json' }),
+        json: async () => ({ success: true, message: 'Password reset successfully' }),
+      } as unknown as Response);
+
+      const reqReset = new Request('http://localhost:3000/api/auth/login', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'reset',
+          email: 'user@gmail.com',
+          code: '123456',
+          newPassword: 'NewPassword123!',
+        }),
+      });
+
+      const resReset = await passwordResetHandler(reqReset);
+      expect(resReset.status).toBe(200);
+
+      const reqBad = new Request('http://localhost:3000/api/auth/login', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'unknown', email: 'user@gmail.com' }),
+      });
+      const resBad = await passwordResetHandler(reqBad);
+      expect(resBad.status).toBe(400);
     });
   });
 });
