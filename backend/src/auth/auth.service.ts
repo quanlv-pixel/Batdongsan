@@ -254,14 +254,21 @@ export class AuthService {
       '</div>',
     ].join('');
 
+    const base64Body = Buffer.from(htmlBody, 'utf8')
+      .toString('base64')
+      .replace(/(.{76})/g, '$1\r\n');
+
     const rawMessage = [
+      `Date: ${new Date().toUTCString()}`,
+      `Message-ID: <${crypto.randomUUID()}@batdongsan.local>`,
       `From: "Batdongsan" <${gmailUser}>`,
       `To: <${toEmail}>`,
       `Subject: ${encodedSubject}`,
       'MIME-Version: 1.0',
       'Content-Type: text/html; charset=UTF-8',
+      'Content-Transfer-Encoding: base64',
       '',
-      htmlBody,
+      base64Body,
     ].join('\r\n');
 
     await new Promise<void>((resolve, reject) => {
@@ -274,6 +281,7 @@ export class AuthService {
       socket.setTimeout(15_000);
 
       let buffer = '';
+      const pendingLines: string[] = [];
       let currentWaiter: ((line: string) => void) | null = null;
       let currentReject: ((err: Error) => void) | null = null;
 
@@ -305,6 +313,8 @@ export class AuthService {
             currentWaiter = null;
             currentReject = null;
             w(line);
+          } else {
+            pendingLines.push(line);
           }
         }
       };
@@ -316,13 +326,21 @@ export class AuthService {
 
       const readResponse = (expectedPrefix: string) =>
         new Promise<void>((res, rej) => {
-          currentWaiter = (line: string) => {
+          const handleLine = (line: string) => {
             if (line.startsWith(expectedPrefix)) {
               res();
             } else {
               rej(new Error(`SMTP unexpected response: ${line}`));
             }
           };
+
+          if (pendingLines.length > 0) {
+            const nextLine = pendingLines.shift()!;
+            handleLine(nextLine);
+            return;
+          }
+
+          currentWaiter = handleLine;
           currentReject = rej;
           processLines();
         });
