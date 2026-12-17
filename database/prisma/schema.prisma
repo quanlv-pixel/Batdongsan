@@ -79,7 +79,7 @@ enum MlsSharePermission {
 // User
 // ─────────────────────────────────────────────────────────────
 
-model User {
+model User { // Lưu toàn bộ tài khoản của hệ thống
   id                 String             @id @default(cuid())
   email              String
   passwordHash       String
@@ -111,7 +111,7 @@ model User {
 // Listing (tin đăng — combined property/listing record for MVP)
 // ─────────────────────────────────────────────────────────────
 
-model Listing {
+model Listing { // Lưu thông tin bất động sản 
   id              String          @id @default(cuid())
   title           String
   description     String          @db.Text
@@ -150,7 +150,7 @@ model Listing {
   @@map("listings")
 }
 
-model ListingImage {
+model ListingImage { // Lưu danh sách ảnh của từng tin đăng
   id        String   @id @default(cuid())
   listingId String
   listing   Listing  @relation(fields: [listingId], references: [id], onDelete: Cascade)
@@ -165,7 +165,7 @@ model ListingImage {
 // Saved listings (tin đăng yêu thích)
 // ─────────────────────────────────────────────────────────────
 
-model SavedListing {
+model SavedListing { // Bảng trung gian lưu tin yêu thích 
   id        String   @id @default(cuid())
   userId    String
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -181,7 +181,7 @@ model SavedListing {
 // Moderation log (FR-06, BR-08)
 // ─────────────────────────────────────────────────────────────
 
-model ModerationLog {
+model ModerationLog { // Lịch sử duyệt/ từ chối tin của Admin
   id          String        @id @default(cuid())
   listingId   String
   listing     Listing       @relation(fields: [listingId], references: [id])
@@ -201,7 +201,7 @@ model ModerationLog {
 // Preserves grant/revoke history without unconditional uniqueness
 // ─────────────────────────────────────────────────────────────
 
-model MlsShare {
+model MlsShare { // Lưu quyền chia sẻ tin nội bộ của Chủ nhà và Môi giới Agent
   id           String             @id @default(cuid())
   listingId    String
   listing      Listing            @relation(fields: [listingId], references: [id])
@@ -228,7 +228,7 @@ model MlsShare {
 // Contact request (FR-08, BR-04, BR-05)
 // ─────────────────────────────────────────────────────────────
 
-model ContactRequest {
+model ContactRequest { // Lưu yêu cầu tư vấn của người mua.
   id             String               @id @default(cuid())
   listingId      String
   listing        Listing              @relation(fields: [listingId], references: [id])
@@ -254,7 +254,7 @@ model ContactRequest {
 // The backend service MUST also use a transaction when reassigning.
 // ─────────────────────────────────────────────────────────────
 
-model RequestAssignment {
+model RequestAssignment { // Lưu lịch sử phân công / chuyển giao yêu cầu tư vấn cho Môi giới Agent.
   id               String         @id @default(cuid())
   contactRequestId String
   contactRequest   ContactRequest @relation(fields: [contactRequestId], references: [id])
@@ -276,7 +276,7 @@ model RequestAssignment {
 // Audit log — immutable event trail (BR-08)
 // ─────────────────────────────────────────────────────────────
 
-model AuditLog {
+model AuditLog { // Nhật ký hệ thống bất biến, ghi vết mọi hành động quan trọng.
   id         String   @id @default(cuid())
   actorId    String
   actor      User     @relation(fields: [actorId], references: [id])
