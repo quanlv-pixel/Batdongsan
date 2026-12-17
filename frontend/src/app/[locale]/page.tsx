@@ -13,6 +13,8 @@ import { AppLocaleProvider } from '@/i18n';
 import { getDictionary } from '@/i18n/dictionaries';
 import { AppLocale, DEFAULT_LOCALE, resolveLocale } from '@/i18n/routing';
 
+export const dynamic = 'force-dynamic';
+
 /**
  * Server Component section that fetches fresh APPROVED public listings
  * from GET /api/listings?limit=6 and renders LatestListingsGrid.
