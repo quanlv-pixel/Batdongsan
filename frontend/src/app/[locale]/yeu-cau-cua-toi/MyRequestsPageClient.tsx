@@ -31,11 +31,15 @@ export function MyRequestsPageClient() {
     }
     if (user?.role === 'ADMIN') {
       router.replace(`/${locale}/admin`);
+      return;
+    }
+    if (user && user.role !== 'BUYER') {
+      router.replace(`/${locale}/quan-ly`);
     }
   }, [isAuthLoading, isAuthenticated, user, router, pathname, locale]);
 
   useEffect(() => {
-    if (!isAuthenticated || user?.role === 'ADMIN') return;
+    if (!isAuthenticated || user?.role !== 'BUYER') return;
     let ignore = false;
 
     const loadRequests = async () => {
@@ -102,7 +106,7 @@ export function MyRequestsPageClient() {
     );
   };
 
-  if (isAuthLoading || !isAuthenticated || user?.role === 'ADMIN') {
+  if (isAuthLoading || !isAuthenticated || user?.role !== 'BUYER') {
     return null;
   }
 
