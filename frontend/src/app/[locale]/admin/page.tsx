@@ -4,8 +4,6 @@ import { setRequestLocale } from 'next-intl/server';
 import { resolveLocale } from '@/i18n/routing';
 import AdminPageClient from './AdminPageClient';
 
-export const instant = false;
-
 interface AdminPageProps {
   params: Promise<{ locale: string }>;
 }

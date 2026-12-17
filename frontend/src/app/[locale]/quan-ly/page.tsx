@@ -4,8 +4,6 @@ import { setRequestLocale } from 'next-intl/server';
 import { resolveLocale } from '@/i18n/routing';
 import WorkspacePageClient from './WorkspacePageClient';
 
-export const instant = false;
-
 interface WorkspacePageProps {
   params: Promise<{ locale: string }>;
 }

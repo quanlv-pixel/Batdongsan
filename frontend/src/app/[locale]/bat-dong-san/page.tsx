@@ -17,8 +17,6 @@ import { getDictionary } from '@/i18n/dictionaries';
 import { AppLocale, DEFAULT_LOCALE, resolveLocale } from '@/i18n/routing';
 import { PublicListingsQuery, PublicListingsResponse } from '@/types';
 
-export const instant = false;
-
 interface SearchResultsViewProps {
   query: PublicListingsQuery;
   response: PublicListingsResponse | null;

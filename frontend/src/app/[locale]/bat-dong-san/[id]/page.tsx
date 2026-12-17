@@ -15,8 +15,6 @@ import { PropertySpecsTable } from '@/components/detail/PropertySpecsTable';
 import { PropertyLocationNotice } from '@/components/detail/PropertyLocationNotice';
 import { PropertyContactCard } from '@/components/detail/PropertyContactCard';
 
-export const instant = false;
-
 interface PropertyDetailPageProps {
   params: Promise<{ locale: string; id: string }>;
 }
