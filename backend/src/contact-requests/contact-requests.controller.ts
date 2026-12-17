@@ -44,10 +44,11 @@ export class ContactRequestsController {
 
   /**
    * GET /api/contact-requests/my-requests
-   * Buyer views their own submitted requests.
+   * BUYER only; views their own submitted requests.
    */
   @Get('my-requests')
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(Role.BUYER)
   async getMyRequests(
     @CurrentUser('id') buyerId: string,
     @Query() query: QueryContactRequestsDto,
