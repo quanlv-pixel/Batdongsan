@@ -282,4 +282,63 @@ describe('Navbar Component Tests', () => {
     const savedLink = screen.getByTestId('navbar-saved-link');
     expect(savedLink.getAttribute('href')).toBe('/tin-da-luu');
   });
+
+  it('11. Sent requests link is shown only for BUYER and hidden for OWNER, AGENT, ADMIN, and GUEST', () => {
+    const mockAuthBase = {
+      isLoading: false,
+      login: vi.fn(),
+      register: vi.fn(),
+      logout: vi.fn(),
+      refreshUser: vi.fn(),
+    };
+
+    // GUEST
+    vi.spyOn(AuthContextModule, 'useAuth').mockReturnValue({
+      ...mockAuthBase,
+      user: null,
+      isAuthenticated: false,
+    });
+    const { unmount: unmountGuest } = render(<Navbar />);
+    expect(screen.queryByTestId('navbar-my-requests-link')).toBeNull();
+    fireEvent.click(screen.getByTestId('mobile-menu-toggle'));
+    expect(screen.queryByTestId('mobile-navbar-my-requests-link')).toBeNull();
+    unmountGuest();
+
+    // OWNER, AGENT, ADMIN -> hidden on both desktop and mobile
+    for (const role of ['OWNER', 'AGENT', 'ADMIN'] as const) {
+      vi.spyOn(AuthContextModule, 'useAuth').mockReturnValue({
+        ...mockAuthBase,
+        user: {
+          id: `usr_${role.toLowerCase()}`,
+          email: `${role.toLowerCase()}@test.com`,
+          fullName: `User ${role}`,
+          role,
+        },
+        isAuthenticated: true,
+      });
+      const { unmount } = render(<Navbar />);
+      expect(screen.queryByTestId('navbar-my-requests-link')).toBeNull();
+      fireEvent.click(screen.getByTestId('mobile-menu-toggle'));
+      expect(screen.queryByTestId('mobile-navbar-my-requests-link')).toBeNull();
+      unmount();
+    }
+
+    // BUYER -> visible on both desktop and mobile
+    vi.spyOn(AuthContextModule, 'useAuth').mockReturnValue({
+      ...mockAuthBase,
+      user: {
+        id: 'usr_buyer',
+        email: 'buyer@test.com',
+        fullName: 'Nguyen Buyer',
+        role: 'BUYER',
+      },
+      isAuthenticated: true,
+    });
+    render(<Navbar />);
+    const desktopLink = screen.getByTestId('navbar-my-requests-link');
+    expect(desktopLink.getAttribute('href')).toBe('/yeu-cau-cua-toi');
+    fireEvent.click(screen.getByTestId('mobile-menu-toggle'));
+    const mobileLink = screen.getByTestId('mobile-navbar-my-requests-link');
+    expect(mobileLink.getAttribute('href')).toBe('/yeu-cau-cua-toi');
+  });
 });
