@@ -21,7 +21,9 @@ import {
   ReceivedMlsSharesResponse,
   GrantMlsShareInput,
   ReceivedMlsShareItem,
+  ListingMlsSharesResponse,
   MlsAgentOption,
+  MyContactRequestsResponse,
   UpdateListingInput,
   AdminListingsResponse,
   AdminListingItem,
@@ -294,7 +296,45 @@ class ApiClient {
     );
   }
 
+  public async deleteListing(
+    id: string,
+  ): Promise<{ id: string; deleted: boolean; message: string }> {
+    return this.request<{ id: string; deleted: boolean; message: string }>(
+      `/api/listings/${encodeURIComponent(id)}`,
+      {
+        method: 'DELETE',
+      },
+    );
+  }
+
+  public async archiveListing(
+    id: string,
+  ): Promise<{ id: string; status: string; message: string }> {
+    return this.request<{ id: string; status: string; message: string }>(
+      `/api/listings/${encodeURIComponent(id)}/archive`,
+      {
+        method: 'POST',
+      },
+    );
+  }
+
   // ── Workspace: Contact Requests & Leads (BFF) ───────────────
+
+  public async getMyContactRequests(params?: {
+    status?: string;
+    page?: number;
+    limit?: number;
+  }): Promise<MyContactRequestsResponse> {
+    const query = new URLSearchParams();
+    if (params?.status) query.set('status', params.status);
+    if (params?.page) query.set('page', String(params.page));
+    if (params?.limit) query.set('limit', String(params.limit));
+    const qs = query.toString();
+    return this.request<MyContactRequestsResponse>(
+      `/api/contact-requests/my-requests${qs ? `?${qs}` : ''}`,
+      { method: 'GET' },
+    );
+  }
 
   public async getAssignedContactRequests(params?: {
     status?: string;
@@ -385,6 +425,21 @@ class ApiClient {
       method: 'POST',
       body: JSON.stringify(data),
     });
+  }
+
+  public async getListingMlsShares(
+    listingId: string,
+    params?: { isActive?: boolean; page?: number; limit?: number },
+  ): Promise<ListingMlsSharesResponse> {
+    const query = new URLSearchParams();
+    if (params?.isActive !== undefined) query.set('isActive', String(params.isActive));
+    if (params?.page) query.set('page', String(params.page));
+    if (params?.limit) query.set('limit', String(params.limit));
+    const qs = query.toString();
+    return this.request<ListingMlsSharesResponse>(
+      `/api/mls/listings/${encodeURIComponent(listingId)}/shares${qs ? `?${qs}` : ''}`,
+      { method: 'GET' },
+    );
   }
 
   public async revokeMlsShare(

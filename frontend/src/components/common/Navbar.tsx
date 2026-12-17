@@ -94,21 +94,33 @@ export function Navbar() {
             {dict.Navbar.forRent}
           </Link>
           {isAuthenticated && user && user.role !== 'ADMIN' && (
-            <Link
-              href={localizeHref('/tin-da-luu')}
-              className="text-sm font-medium text-[#475569] hover:text-[#0F766E] transition-colors flex items-center gap-1"
-              data-testid="navbar-saved-link"
-            >
-              <span className="material-symbols-outlined text-base text-rose-500">
-                favorite
-              </span>
-              <span>{dict.Navbar.savedListings}</span>
-              {savedCount > 0 && (
-                <span className="ml-0.5 px-1.5 py-0.2 rounded-full bg-rose-50 text-rose-600 border border-rose-200 text-[11px] font-semibold">
-                  {savedCount}
+            <>
+              <Link
+                href={localizeHref('/tin-da-luu')}
+                className="text-sm font-medium text-[#475569] hover:text-[#0F766E] transition-colors flex items-center gap-1"
+                data-testid="navbar-saved-link"
+              >
+                <span className="material-symbols-outlined text-base text-rose-500">
+                  favorite
                 </span>
-              )}
-            </Link>
+                <span>{dict.Navbar.savedListings}</span>
+                {savedCount > 0 && (
+                  <span className="ml-0.5 px-1.5 py-0.2 rounded-full bg-rose-50 text-rose-600 border border-rose-200 text-[11px] font-semibold">
+                    {savedCount}
+                  </span>
+                )}
+              </Link>
+              <Link
+                href={localizeHref('/yeu-cau-cua-toi')}
+                className="text-sm font-medium text-[#475569] hover:text-[#0F766E] transition-colors flex items-center gap-1"
+                data-testid="navbar-my-requests-link"
+              >
+                <span className="material-symbols-outlined text-base text-[#0F766E]">
+                  mark_email_read
+                </span>
+                <span>{dict.Navbar.myRequests || 'Yêu cầu đã gửi'}</span>
+              </Link>
+            </>
           )}
           {isAuthenticated && user && (user.role === 'OWNER' || user.role === 'AGENT') && (
             <Link

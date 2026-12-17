@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   HttpCode,
   HttpStatus,
@@ -119,6 +120,20 @@ export class ListingsController {
   }
 
   /**
+   * POST /api/listings/:id/archive
+   * Listing owner or ADMIN; APPROVED -> ARCHIVED.
+   */
+  @Post(':id/archive')
+  @UseGuards(JwtAuthGuard)
+  @HttpCode(HttpStatus.OK)
+  async archiveListing(
+    @Param('id') id: string,
+    @CurrentUser() user: { id: string; role: Role },
+  ) {
+    return this.listingsService.archiveListing(id, user);
+  }
+
+  /**
    * PATCH /api/listings/:id
    * Listing owner or ADMIN; only DRAFT/REJECTED listings are editable.
    */
@@ -130,6 +145,20 @@ export class ListingsController {
     @Body() dto: UpdateListingDto,
   ) {
     return this.listingsService.updateListing(id, user, dto);
+  }
+
+  /**
+   * DELETE /api/listings/:id
+   * Listing owner or ADMIN; permanently deletes DRAFT or REJECTED listings.
+   */
+  @Delete(':id')
+  @UseGuards(JwtAuthGuard)
+  @HttpCode(HttpStatus.OK)
+  async deleteListing(
+    @Param('id') id: string,
+    @CurrentUser() user: { id: string; role: Role },
+  ) {
+    return this.listingsService.deleteListing(id, user);
   }
 
   /**

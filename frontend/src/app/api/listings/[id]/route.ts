@@ -246,3 +246,60 @@ export async function PATCH(
     );
   }
 }
+
+export async function DELETE(
+  _request: Request,
+  context: { params: Promise<{ id: string }> },
+) {
+  try {
+    const cookieStore = await cookies();
+    const sessionCookie = cookieStore.get('batdongsan_session')?.value;
+
+    if (!sessionCookie) {
+      return NextResponse.json(
+        {
+          statusCode: 401,
+          error: 'Unauthorized',
+          message: 'Vui lòng đăng nhập để xóa tin đăng.',
+        },
+        { status: 401 },
+      );
+    }
+
+    const { id } = await context.params;
+    if (!id || typeof id !== 'string' || id.trim().length === 0) {
+      return NextResponse.json(
+        {
+          statusCode: 400,
+          error: 'Bad Request',
+          message: 'ID tin đăng không hợp lệ.',
+        },
+        { status: 400 },
+      );
+    }
+
+    const backendUrl = getBackendBaseUrl();
+    const backendRes = await fetch(
+      `${backendUrl}/api/listings/${encodeURIComponent(id.trim())}`,
+      {
+        method: 'DELETE',
+        headers: {
+          Authorization: `Bearer ${sessionCookie}`,
+        },
+      },
+    );
+
+    const data = await backendRes.json();
+    return NextResponse.json(data, { status: backendRes.status });
+  } catch (error: unknown) {
+    console.error('[DeleteListingBFF] Error:', error);
+    return NextResponse.json(
+      {
+        statusCode: 500,
+        error: 'Internal Server Error',
+        message: 'Internal Server Error',
+      },
+      { status: 500 },
+    );
+  }
+}

@@ -34,6 +34,7 @@ export function AssignedLeadsTab({ locale: propLocale }: AssignedLeadsTabProps =
   // Reject dialog state
   const [rejectingLeadId, setRejectingLeadId] = useState<string | null>(null);
   const [rejectReason, setRejectReason] = useState('');
+  const [leadNotes, setLeadNotes] = useState<Record<string, string>>({});
   const [isProcessing, setIsProcessing] = useState(false);
 
   useEffect(() => {
@@ -416,10 +417,30 @@ export function AssignedLeadsTab({ locale: propLocale }: AssignedLeadsTabProps =
                       </div>
                     ) : (
                       <>
+                        <input
+                          type="text"
+                          value={leadNotes[item.id] ?? ''}
+                          onChange={(e) =>
+                            setLeadNotes((prev) => ({ ...prev, [item.id]: e.target.value }))
+                          }
+                          placeholder={
+                            locale === 'en'
+                              ? 'Optional follow-up note...'
+                              : 'Ghi chú chăm sóc khách (tùy chọn)...'
+                          }
+                          className="w-full sm:flex-1 px-3 py-1.5 rounded-lg border border-slate-200 text-xs text-slate-800 bg-white focus:outline-none focus:border-[#0F766E]"
+                          data-testid={`lead-note-input-${item.id}`}
+                        />
                         {item.status === 'NEW' && (
                           <button
                             type="button"
-                            onClick={() => handleUpdateStatus(item.id, 'IN_PROGRESS')}
+                            onClick={() =>
+                              handleUpdateStatus(
+                                item.id,
+                                'IN_PROGRESS',
+                                leadNotes[item.id]?.trim() || undefined,
+                              )
+                            }
                             disabled={isProcessing}
                             className="px-3.5 py-1.5 rounded-lg border border-teal-200 bg-teal-50/70 text-[#0F766E] text-xs font-semibold hover:bg-teal-100 transition-colors disabled:opacity-50 flex items-center gap-1.5"
                             data-testid={`start-lead-btn-${item.id}`}
@@ -442,7 +463,13 @@ export function AssignedLeadsTab({ locale: propLocale }: AssignedLeadsTabProps =
                             </button>
                             <button
                               type="button"
-                              onClick={() => handleUpdateStatus(item.id, 'COMPLETED')}
+                              onClick={() =>
+                                handleUpdateStatus(
+                                  item.id,
+                                  'COMPLETED',
+                                  leadNotes[item.id]?.trim() || undefined,
+                                )
+                              }
                               disabled={isProcessing}
                               className="px-4 py-1.5 rounded-lg bg-[#0F766E] text-white text-xs font-semibold hover:bg-[#0D655E] transition-all shadow-2xs disabled:opacity-50 flex items-center gap-1.5"
                               data-testid={`complete-lead-btn-${item.id}`}

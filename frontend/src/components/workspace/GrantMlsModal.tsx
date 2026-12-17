@@ -5,6 +5,7 @@ import { useDictionary } from '@/i18n';
 import { apiClient } from '@/lib/api-client';
 import { localizeApiError } from '@/lib/i18n-errors';
 import {
+  ListingMlsShareHistoryItem,
   MlsAgentOption,
   MlsSharePermission,
   MyListingItem,
@@ -43,6 +44,10 @@ export function GrantMlsModal({
 
   const [isLoading, setIsLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+  const [activeShares, setActiveShares] = useState<ListingMlsShareHistoryItem[]>([]);
+  const [isLoadingShares, setIsLoadingShares] = useState(false);
+  const [revokingShareId, setRevokingShareId] = useState<string | null>(null);
 
   const hasPassedListings = approvedListings !== undefined;
   const availableListings = useMemo(
@@ -121,6 +126,51 @@ export function GrantMlsModal({
       ignore = true;
     };
   }, [isOpen, hasPassedListings]);
+
+  // Fetch active outbound MLS shares for the currently selected listing
+  useEffect(() => {
+    if (!isOpen || !effectiveListingId) {
+      return;
+    }
+    let ignore = false;
+    const loadShares = async () => {
+      setIsLoadingShares(true);
+      try {
+        const res = await apiClient.getListingMlsShares(effectiveListingId, {
+          isActive: true,
+          limit: 20,
+        });
+        if (!ignore) {
+          setActiveShares(Array.isArray(res?.data) ? res.data : []);
+        }
+      } catch {
+        if (!ignore) {
+          setActiveShares([]);
+        }
+      } finally {
+        if (!ignore) setIsLoadingShares(false);
+      }
+    };
+
+    void loadShares();
+
+    return () => {
+      ignore = true;
+    };
+  }, [isOpen, effectiveListingId]);
+
+  const handleRevokeShare = async (shareId: string) => {
+    setRevokingShareId(shareId);
+    setErrorMessage(null);
+    try {
+      await apiClient.revokeMlsShare(shareId);
+      setActiveShares((prev) => prev.filter((s) => s.id !== shareId));
+    } catch (err: unknown) {
+      setErrorMessage(localizeApiError(err, dict, dict.Errors.loadMlsFailed));
+    } finally {
+      setRevokingShareId(null);
+    }
+  };
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -391,6 +441,57 @@ export function GrantMlsModal({
               className="w-full px-3.5 py-2 rounded-lg border border-slate-200 text-sm text-[#142B4A] focus:outline-none focus:border-[#0F766E] bg-white"
             />
           </div>
+
+          {/* Active Outbound Shares for Selected Listing */}
+          {effectiveListingId && (
+            <div className="pt-3 border-t border-slate-100">
+              <div className="flex items-center justify-between mb-2">
+                <span className="text-xs font-semibold text-slate-700">
+                  Môi giới đang được chia sẻ ({activeShares.length})
+                </span>
+                {isLoadingShares && (
+                  <span className="text-[11px] text-slate-400">Đang tải...</span>
+                )}
+              </div>
+              {activeShares.length > 0 ? (
+                <ul className="space-y-2 max-h-36 overflow-y-auto pr-1" data-testid="outbound-mls-shares-list">
+                  {activeShares.map((share) => (
+                    <li
+                      key={share.id}
+                      className="flex items-center justify-between gap-2 p-2 rounded-lg bg-slate-50 border border-slate-200 text-xs"
+                    >
+                      <div className="min-w-0">
+                        <p className="font-semibold text-[#142B4A] truncate">
+                          {share.receivedBy.fullName}{' '}
+                          <span className="font-normal text-slate-500">
+                            ({share.permission})
+                          </span>
+                        </p>
+                        <p className="text-[11px] text-slate-500 truncate">
+                          {share.receivedBy.email}
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => handleRevokeShare(share.id)}
+                        disabled={revokingShareId === share.id}
+                        className="px-2.5 py-1 rounded-md border border-rose-200 bg-white text-rose-600 font-semibold hover:bg-rose-50 transition-colors shrink-0 disabled:opacity-50"
+                        data-testid={`revoke-outbound-share-btn-${share.id}`}
+                      >
+                        {revokingShareId === share.id ? '...' : 'Thu hồi'}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                !isLoadingShares && (
+                  <p className="text-[11px] text-slate-400 italic">
+                    Chưa chia sẻ tin này cho môi giới nào.
+                  </p>
+                )
+              )}
+            </div>
+          )}
 
           {/* Actions */}
           <div className="pt-4 border-t border-slate-100 flex items-center justify-end gap-3">

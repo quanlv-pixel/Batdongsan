@@ -238,6 +238,26 @@ describe('ListingsModule Unit & HTTP Flow Tests (Phase 2C)', () => {
         }
         return { count };
       }),
+      deleteMany: vi.fn(async ({ where }: { where: any }) => {
+        let count = 0;
+        for (const [id, item] of listingsStore.entries()) {
+          let match = true;
+          if (where.id && item.id !== where.id) match = false;
+          if (where.ownerId && item.ownerId !== where.ownerId) match = false;
+          if (where.status) {
+            if (typeof where.status === 'object' && where.status.in) {
+              if (!where.status.in.includes(item.status)) match = false;
+            } else if (item.status !== where.status) {
+              match = false;
+            }
+          }
+          if (match) {
+            listingsStore.delete(id);
+            count++;
+          }
+        }
+        return { count };
+      }),
     },
     listingImage: {
       deleteMany: vi.fn(async ({ where }: { where: { listingId: string } }) => {
@@ -1293,6 +1313,68 @@ describe('ListingsModule Unit & HTTP Flow Tests (Phase 2C)', () => {
       const res = await listingsController.getAdminListings({});
       expect(res).toBeDefined();
       expect(res.meta).toBeDefined();
+    });
+  });
+
+  // ─────────────────────────────────────────────────────────────
+  // 9. DELETE /api/listings/:id & POST /api/listings/:id/archive
+  // ─────────────────────────────────────────────────────────────
+  describe('9. DELETE & ARCHIVE Listings', () => {
+    it('should allow owner to delete DRAFT or REJECTED listing and reject deleting APPROVED listing', async () => {
+      const draft = await listingsService.createListing('usr_owner_01', {
+        title: 'Tin nháp chuẩn bị xóa',
+        description: 'Mô tả tin nháp hợp lệ',
+        propertyType: PropertyType.HOUSE,
+        transactionType: TransactionType.FOR_SALE,
+        priceVnd: '2500000000',
+        areaSqm: 60,
+        province: 'Hà Nội',
+        district: 'Ba Đình',
+      });
+
+      const delRes = await listingsService.deleteListing(draft.id, {
+        id: 'usr_owner_01',
+        role: Role.OWNER,
+      });
+      expect(delRes.deleted).toBe(true);
+      expect(listingsStore.has(draft.id)).toBe(false);
+
+      const approved = await listingsService.createListing('usr_owner_01', {
+        title: 'Tin đã duyệt không được xóa trực tiếp',
+        description: 'Mô tả tin đã duyệt hợp lệ',
+        propertyType: PropertyType.HOUSE,
+        transactionType: TransactionType.FOR_SALE,
+        priceVnd: '3500000000',
+        areaSqm: 70,
+        province: 'Hà Nội',
+        district: 'Ba Đình',
+      });
+      listingsStore.get(approved.id).status = ListingStatus.APPROVED;
+
+      await expect(
+        listingsService.deleteListing(approved.id, { id: 'usr_owner_01', role: Role.OWNER }),
+      ).rejects.toThrow(BadRequestException);
+    });
+
+    it('should allow owner or ADMIN to archive APPROVED listing', async () => {
+      const approved = await listingsService.createListing('usr_owner_01', {
+        title: 'Tin đã bán cần ẩn',
+        description: 'Mô tả tin đã giao dịch xong',
+        propertyType: PropertyType.APARTMENT,
+        transactionType: TransactionType.FOR_SALE,
+        priceVnd: '4500000000',
+        areaSqm: 85,
+        province: 'TP. Hồ Chí Minh',
+        district: 'Quận 2',
+      });
+      listingsStore.get(approved.id).status = ListingStatus.APPROVED;
+
+      const archRes = await listingsService.archiveListing(approved.id, {
+        id: 'usr_owner_01',
+        role: Role.OWNER,
+      });
+      expect(archRes.status).toBe(ListingStatus.ARCHIVED);
+      expect(listingsStore.get(approved.id).status).toBe(ListingStatus.ARCHIVED);
     });
   });
 });

@@ -40,6 +40,7 @@ export function MyListingsTab({ userRole, locale: propLocale }: MyListingsTabPro
   const [isShareModalOpen, setIsShareModalOpen] = useState(false);
   const [shareTargetListingId, setShareTargetListingId] = useState<string | undefined>();
   const [submittingListingId, setSubmittingListingId] = useState<string | null>(null);
+  const [mutatingListingId, setMutatingListingId] = useState<string | null>(null);
 
   useEffect(() => {
     let ignore = false;
@@ -86,6 +87,56 @@ export function MyListingsTab({ userRole, locale: propLocale }: MyListingsTabPro
     }
   };
 
+  const handleDeleteListing = async (item: MyListingItem) => {
+    const confirmMsg =
+      locale === 'en'
+        ? `Delete "${item.title}" permanently?`
+        : `Bạn có chắc chắn muốn xóa vĩnh viễn tin "${item.title}"?`;
+    if (typeof window !== 'undefined' && !window.confirm(confirmMsg)) {
+      return;
+    }
+    setMutatingListingId(item.id);
+    setActionNotice(null);
+    setErrorState(null);
+    try {
+      await apiClient.deleteListing(item.id);
+      setActionNotice(
+        locale === 'en' ? 'Listing deleted successfully.' : 'Đã xóa tin đăng thành công.',
+      );
+      setListings((prev) => prev.filter((l) => l.id !== item.id));
+    } catch (err: unknown) {
+      setErrorState({ err, fallbackKey: 'submitListingFailed' });
+    } finally {
+      setMutatingListingId(null);
+    }
+  };
+
+  const handleArchiveListing = async (item: MyListingItem) => {
+    const confirmMsg =
+      locale === 'en'
+        ? `Archive "${item.title}"? It will be hidden from public search and active MLS shares.`
+        : `Bạn có chắc chắn muốn ẩn tin "${item.title}"? Tin sẽ ngừng hiển thị công khai và tắt các chia sẻ MLS đang hoạt động.`;
+    if (typeof window !== 'undefined' && !window.confirm(confirmMsg)) {
+      return;
+    }
+    setMutatingListingId(item.id);
+    setActionNotice(null);
+    setErrorState(null);
+    try {
+      await apiClient.archiveListing(item.id);
+      setActionNotice(
+        locale === 'en' ? 'Listing archived successfully.' : 'Đã ẩn tin đăng thành công.',
+      );
+      setListings((prev) =>
+        prev.map((l) => (l.id === item.id ? { ...l, status: 'ARCHIVED' as ListingStatus } : l)),
+      );
+    } catch (err: unknown) {
+      setErrorState({ err, fallbackKey: 'submitListingFailed' });
+    } finally {
+      setMutatingListingId(null);
+    }
+  };
+
   const getStatusBadge = (status: ListingStatus) => {
     switch (status) {
       case 'APPROVED':
@@ -116,6 +167,16 @@ export function MyListingsTab({ userRole, locale: propLocale }: MyListingsTabPro
           >
             <span className="w-1.5 h-1.5 rounded-full bg-rose-500"></span>
             {dict.Workspace.myListings.statusRejected}
+          </span>
+        );
+      case 'ARCHIVED':
+        return (
+          <span
+            className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-neutral-100 text-neutral-600 border border-neutral-300"
+            data-testid="listing-status-badge"
+          >
+            <span className="w-1.5 h-1.5 rounded-full bg-neutral-500"></span>
+            {locale === 'en' ? 'Archived' : 'Đã ẩn'}
           </span>
         );
       case 'DRAFT':
@@ -207,6 +268,7 @@ export function MyListingsTab({ userRole, locale: propLocale }: MyListingsTabPro
           { key: 'PENDING', label: dict.Workspace.myListings.statusPending },
           { key: 'APPROVED', label: dict.Workspace.myListings.statusApproved },
           { key: 'REJECTED', label: dict.Workspace.myListings.statusRejected },
+          { key: 'ARCHIVED', label: locale === 'en' ? 'Archived' : 'Đã ẩn' },
         ].map((tab) => (
           <button
             key={tab.key}
@@ -384,6 +446,34 @@ export function MyListingsTab({ userRole, locale: propLocale }: MyListingsTabPro
                       >
                         <span className="material-symbols-outlined text-sm">share</span>
                         <span>{dict.Workspace.myListings.shareMls}</span>
+                      </button>
+                    )}
+
+                    {/* Archive Button for Approved Listings */}
+                    {item.status === 'APPROVED' && (
+                      <button
+                        type="button"
+                        onClick={() => handleArchiveListing(item)}
+                        disabled={mutatingListingId === item.id}
+                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-amber-200 bg-amber-50/60 text-amber-800 font-medium hover:bg-amber-100 transition-colors disabled:opacity-50"
+                        data-testid={`archive-listing-btn-${item.id}`}
+                      >
+                        <span className="material-symbols-outlined text-sm">visibility_off</span>
+                        <span>{locale === 'en' ? 'Archive' : 'Ẩn tin'}</span>
+                      </button>
+                    )}
+
+                    {/* Delete Button for DRAFT or REJECTED Listings */}
+                    {canSubmit && (
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteListing(item)}
+                        disabled={mutatingListingId === item.id}
+                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-rose-200 text-rose-600 font-medium hover:bg-rose-50 transition-colors disabled:opacity-50"
+                        data-testid={`delete-listing-btn-${item.id}`}
+                      >
+                        <span className="material-symbols-outlined text-sm">delete</span>
+                        <span>{locale === 'en' ? 'Delete' : 'Xóa'}</span>
                       </button>
                     )}
 

@@ -158,6 +158,49 @@ export interface RevokeMlsShareInput {
   reason?: string;
 }
 
+export interface ListingMlsShareHistoryItem {
+  id: string;
+  permission: MlsSharePermission;
+  isActive: boolean;
+  revokedAt: string | null;
+  expiresAt: string | null;
+  createdAt: string;
+  receivedBy: {
+    id: string;
+    fullName: string;
+    email: string;
+    phone?: string | null;
+  };
+}
+
+export interface ListingMlsSharesResponse {
+  data: ListingMlsShareHistoryItem[];
+  meta: PaginationMeta;
+}
+
+export interface MyContactRequestItem {
+  id: string;
+  listingId: string;
+  message: string | null;
+  contactConsent: boolean;
+  status: ContactRequestStatus;
+  createdAt: string;
+  updatedAt: string;
+  listing: PublicListingSummary;
+  assignedAgent: {
+    id: string;
+    fullName: string;
+    avatarUrl?: string | null;
+    phone?: string | null;
+    assignedAt: string;
+  } | null;
+}
+
+export interface MyContactRequestsResponse {
+  data: MyContactRequestItem[];
+  meta: PaginationMeta;
+}
+
 export interface UpdateContactRequestStatusInput {
   status: ContactRequestStatus;
   note?: string;

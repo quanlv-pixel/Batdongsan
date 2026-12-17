@@ -873,4 +873,147 @@ describe('PHASE 2E-3 — Owner & Agent Workspaces Component Tests', () => {
       });
     });
   });
+
+  describe('10. Delete, Archive, Outbound MLS Revoke & Lead Note UI', () => {
+    it('allows revoking an active outbound MLS share inside GrantMlsModal', async () => {
+      vi.spyOn(apiClient, 'getMyListings').mockResolvedValueOnce({
+        data: [
+          {
+            id: 'lst_approved_100',
+            title: 'Biệt thự Thảo Điền đã duyệt',
+            description: 'Mô tả biệt thự',
+            propertyType: 'VILLA',
+            transactionType: 'FOR_SALE',
+            priceVnd: '25000000000',
+            rentalPeriod: null,
+            areaSqm: 250,
+            province: 'TP. Hồ Chí Minh',
+            district: 'Thủ Đức',
+            ward: 'Thảo Điền',
+            streetAddress: null,
+            latitude: null,
+            longitude: null,
+            status: 'APPROVED',
+            createdAt: '2026-11-30T00:00:00.000Z',
+            updatedAt: '2026-11-30T00:00:00.000Z',
+            images: [],
+          },
+        ],
+        meta: { total: 1, page: 1, limit: 50, totalPages: 1 },
+      });
+      vi.spyOn(apiClient, 'getEligibleMlsAgents').mockResolvedValueOnce([]);
+      vi.spyOn(apiClient, 'getListingMlsShares').mockResolvedValueOnce({
+        data: [
+          {
+            id: 'share_active_01',
+            permission: 'VIEW',
+            isActive: true,
+            revokedAt: null,
+            expiresAt: null,
+            createdAt: '2026-12-01T00:00:00.000Z',
+            receivedBy: {
+              id: 'agent_1',
+              fullName: 'Môi giới A',
+              email: 'agenta@example.test',
+            },
+          },
+        ],
+        meta: { total: 1, page: 1, limit: 20, totalPages: 1 },
+      });
+      const revokeSpy = vi.spyOn(apiClient, 'revokeMlsShare').mockResolvedValueOnce({
+        id: 'share_active_01',
+        isActive: false,
+      });
+
+      render(
+        <AppLocaleProvider locale="vi">
+          <GrantMlsModal isOpen={true} onClose={vi.fn()} />
+        </AppLocaleProvider>,
+      );
+
+      await waitFor(() => {
+        expect(screen.getByTestId('revoke-outbound-share-btn-share_active_01')).toBeDefined();
+      });
+
+      fireEvent.click(screen.getByTestId('revoke-outbound-share-btn-share_active_01'));
+
+      await waitFor(() => {
+        expect(revokeSpy).toHaveBeenCalledWith('share_active_01');
+      });
+    });
+
+    it('sends optional follow-up note when agent completes a lead', async () => {
+      vi.spyOn(apiClient, 'getAssignedContactRequests').mockResolvedValueOnce({
+        data: [
+          {
+            id: 'lead_note_01',
+            listingId: 'lst_1',
+            buyerId: 'buyer_1',
+            message: 'Tôi muốn xem nhà cuối tuần',
+            contactConsent: true,
+            status: 'IN_PROGRESS',
+            createdAt: '2026-12-01T00:00:00.000Z',
+            updatedAt: '2026-12-01T00:00:00.000Z',
+            buyer: {
+              id: 'buyer_1',
+              fullName: 'Nguyễn Văn Mua',
+              email: 'buyer@example.test',
+              phone: '0909123456',
+            },
+            listing: {
+              id: 'lst_1',
+              title: 'Nhà phố Quận 1',
+              description: 'Mô tả nhà phố Quận 1',
+              propertyType: 'HOUSE',
+              transactionType: 'FOR_SALE',
+              priceVnd: '12000000000',
+              rentalPeriod: null,
+              areaSqm: 100,
+              district: 'Quận 1',
+              province: 'TP. Hồ Chí Minh',
+              ward: null,
+              status: 'APPROVED',
+              createdAt: '2026-12-01T00:00:00.000Z',
+              updatedAt: '2026-12-01T00:00:00.000Z',
+              images: [],
+            },
+          },
+        ],
+        meta: { total: 1, page: 1, limit: 50, totalPages: 1 },
+      });
+      const updateSpy = vi.spyOn(apiClient, 'updateContactRequestStatus').mockResolvedValueOnce({
+        id: 'lead_note_01',
+        listingId: 'lst_1',
+        buyerId: 'buyer_1',
+        message: 'Tôi muốn xem nhà cuối tuần',
+        status: 'COMPLETED',
+        contactConsent: true,
+        assignedAgentId: 'agent_1',
+        createdAt: '2026-12-01T00:00:00.000Z',
+      });
+
+      render(
+        <AppLocaleProvider locale="vi">
+          <AssignedLeadsTab locale="vi" />
+        </AppLocaleProvider>,
+      );
+
+      await waitFor(() => {
+        expect(screen.getByTestId('lead-note-input-lead_note_01')).toBeDefined();
+      });
+
+      fireEvent.change(screen.getByTestId('lead-note-input-lead_note_01'), {
+        target: { value: 'Đã dẫn khách xem nhà trực tiếp' },
+      });
+      fireEvent.click(screen.getByTestId('complete-lead-btn-lead_note_01'));
+
+      await waitFor(() => {
+        expect(updateSpy).toHaveBeenCalledWith(
+          'lead_note_01',
+          'COMPLETED',
+          'Đã dẫn khách xem nhà trực tiếp',
+        );
+      });
+    });
+  });
 });

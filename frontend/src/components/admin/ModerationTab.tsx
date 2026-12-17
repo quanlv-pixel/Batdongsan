@@ -350,6 +350,43 @@ export function ModerationTab({ locale }: ModerationTabProps) {
                         </>
                       )}
 
+                      {item.status === 'APPROVED' && (
+                        <button
+                          type="button"
+                          data-testid={`archive-btn-${item.id}`}
+                          onClick={async () => {
+                            const confirmMsg =
+                              locale === 'en'
+                                ? `Take listing "${item.title}" offline (Archive)?`
+                                : `Gỡ tin vi phạm "${item.title}" khỏi công khai?`;
+                            if (typeof window !== 'undefined' && !window.confirm(confirmMsg)) {
+                              return;
+                            }
+                            setErrorMessage(null);
+                            try {
+                              await apiClient.archiveListing(item.id);
+                              setFeedbackMessage(
+                                locale === 'en'
+                                  ? 'Listing archived successfully.'
+                                  : 'Đã gỡ tin đăng thành công.',
+                              );
+                              setRefreshKey((k) => k + 1);
+                            } catch (err: unknown) {
+                              setErrorMessage(
+                                err instanceof ApiClientError
+                                  ? err.message
+                                  : locale === 'en'
+                                    ? 'Failed to archive listing.'
+                                    : 'Không thể gỡ tin đăng.',
+                              );
+                            }
+                          }}
+                          className="px-2.5 py-1 text-xs font-semibold rounded bg-amber-600 text-white hover:bg-amber-700 transition-colors"
+                        >
+                          {locale === 'en' ? 'Archive' : 'Gỡ tin'}
+                        </button>
+                      )}
+
                       <button
                         type="button"
                         data-testid={`history-btn-${item.id}`}

@@ -317,6 +317,156 @@ export class ListingsService {
   }
 
   /**
+   * DELETE /api/listings/:id
+   * Listing owner or ADMIN; permanently deletes DRAFT or REJECTED listings.
+   */
+  async deleteListing(id: string, user: { id: string; role: Role }) {
+    return this.prisma.$transaction(async (tx) => {
+      const existing = await tx.listing.findUnique({
+        where: { id },
+        select: { id: true, ownerId: true, status: true, title: true },
+      });
+
+      if (!existing) {
+        throw new NotFoundException('Listing not found');
+      }
+
+      if (existing.ownerId !== user.id && user.role !== Role.ADMIN) {
+        throw new ForbiddenException('You do not have permission to delete this listing');
+      }
+
+      if (
+        existing.status !== ListingStatus.DRAFT &&
+        existing.status !== ListingStatus.REJECTED
+      ) {
+        throw new BadRequestException(
+          `Only DRAFT or REJECTED listings can be deleted. Current status is ${existing.status}`,
+        );
+      }
+
+      if (typeof (tx as any).moderationLog?.deleteMany === 'function') {
+        await (tx as any).moderationLog.deleteMany({ where: { listingId: id } });
+      }
+      if (typeof (tx as any).listingImage?.deleteMany === 'function') {
+        await (tx as any).listingImage.deleteMany({ where: { listingId: id } });
+      }
+      if (typeof (tx as any).savedListing?.deleteMany === 'function') {
+        await (tx as any).savedListing.deleteMany({ where: { listingId: id } });
+      }
+
+      const deleteResult = await tx.listing.deleteMany({
+        where: {
+          id,
+          status: { in: [ListingStatus.DRAFT, ListingStatus.REJECTED] },
+          ...(user.role !== Role.ADMIN ? { ownerId: user.id } : {}),
+        },
+      });
+
+      if (deleteResult.count === 0) {
+        throw new ConflictException(
+          'Listing status was modified concurrently and is no longer eligible for deletion',
+        );
+      }
+
+      if (typeof (tx as any).auditLog?.create === 'function') {
+        await (tx as any).auditLog.create({
+          data: {
+            actorId: user.id,
+            action: 'listing.delete',
+            entityType: 'Listing',
+            entityId: id,
+            meta: {
+              title: existing.title,
+              previousStatus: existing.status,
+              deletedByRole: user.role,
+            },
+          },
+        });
+      }
+
+      return {
+        id,
+        deleted: true,
+        message: 'Listing deleted successfully',
+      };
+    });
+  }
+
+  /**
+   * POST /api/listings/:id/archive
+   * Listing owner or ADMIN; transitions APPROVED -> ARCHIVED and deactivates active MLS shares.
+   */
+  async archiveListing(id: string, user: { id: string; role: Role }) {
+    return this.prisma.$transaction(async (tx) => {
+      const existing = await tx.listing.findUnique({
+        where: { id },
+        select: { id: true, ownerId: true, status: true, title: true },
+      });
+
+      if (!existing) {
+        throw new NotFoundException('Listing not found');
+      }
+
+      if (existing.ownerId !== user.id && user.role !== Role.ADMIN) {
+        throw new ForbiddenException('You do not have permission to archive this listing');
+      }
+
+      if (existing.status !== ListingStatus.APPROVED) {
+        throw new BadRequestException(
+          `Only APPROVED listings can be archived. Current status is ${existing.status}`,
+        );
+      }
+
+      const updateResult = await tx.listing.updateMany({
+        where: {
+          id,
+          status: ListingStatus.APPROVED,
+          ...(user.role !== Role.ADMIN ? { ownerId: user.id } : {}),
+        },
+        data: {
+          status: ListingStatus.ARCHIVED,
+        },
+      });
+
+      if (updateResult.count === 0) {
+        throw new ConflictException(
+          'Listing status was modified concurrently and is no longer eligible for archiving',
+        );
+      }
+
+      if (typeof (tx as any).mlsShare?.updateMany === 'function') {
+        await (tx as any).mlsShare.updateMany({
+          where: { listingId: id, isActive: true },
+          data: { isActive: false, revokedAt: new Date() },
+        });
+      }
+
+      if (typeof (tx as any).auditLog?.create === 'function') {
+        await (tx as any).auditLog.create({
+          data: {
+            actorId: user.id,
+            action: 'listing.archive',
+            entityType: 'Listing',
+            entityId: id,
+            meta: {
+              title: existing.title,
+              fromStatus: ListingStatus.APPROVED,
+              toStatus: ListingStatus.ARCHIVED,
+              archivedByRole: user.role,
+            },
+          },
+        });
+      }
+
+      return {
+        id,
+        status: ListingStatus.ARCHIVED,
+        message: 'Listing archived successfully',
+      };
+    });
+  }
+
+  /**
    * GET /api/listings
    * Public APPROVED listings only; bounded pagination; filtered; strict allowlist excluding private fields.
    */
