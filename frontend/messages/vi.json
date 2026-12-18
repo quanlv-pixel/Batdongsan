@@ -589,6 +589,7 @@
       "sendAnother": "Gửi yêu cầu khác",
       "errorSelfListing": "Bạn không thể gửi yêu cầu liên hệ cho bất động sản của chính mình.",
       "errorAdminRole": "Tài khoản Quản trị viên không thể tạo yêu cầu liên hệ khách hàng.",
+      "errorOwnerRole": "Tài khoản Chủ nhà không thể tạo yêu cầu liên hệ tư vấn.",
       "errorGeneral": "Đã có lỗi xảy ra khi gửi yêu cầu. Vui lòng thử lại sau.",
       "privacyGuarantee": "Thông tin liên hệ của bạn được xử lý theo Chính sách bảo mật của Batdongsan nhằm phục vụ mục đích tư vấn bất động sản.",
       "scheduleVisit": "Hẹn lịch xem nhà thực tế",
