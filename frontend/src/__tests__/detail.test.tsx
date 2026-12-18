@@ -456,6 +456,35 @@ describe('PHASE 2E-2C — Property Detail & Contact Requests', () => {
       ).toBeNull();
     });
 
+    it('shows owner notice and hides form when logged-in user is OWNER', () => {
+      mockAuthState = {
+        user: {
+          id: 'owner_01',
+          fullName: 'Trần Thị Chủ Nhà',
+          email: 'chu.nha@example.com',
+          role: 'OWNER',
+        },
+        isAuthenticated: true,
+      };
+
+      render(
+        <AppLocaleProvider locale="vi">
+          <PropertyContactCard listing={sampleListing} />
+        </AppLocaleProvider>,
+      );
+
+      expect(
+        screen.getByText('Tài khoản Chủ nhà không thể tạo yêu cầu liên hệ tư vấn.'),
+      ).toBeDefined();
+      expect(screen.queryByTestId('contact-request-form')).toBeNull();
+      expect(
+        screen.queryByRole('button', { name: /Gửi yêu cầu liên hệ/i }),
+      ).toBeNull();
+      expect(
+        screen.queryByRole('button', { name: /Hẹn lịch xem nhà thực tế/i }),
+      ).toBeNull();
+    });
+
     it('allows authenticated buyer to submit contact request with consent', async () => {
       mockAuthState = {
         user: {
@@ -532,10 +561,10 @@ describe('PHASE 2E-2C — Property Detail & Contact Requests', () => {
     it('handles self-listing rejection error (400)', async () => {
       mockAuthState = {
         user: {
-          id: 'owner_01',
-          fullName: 'Trần Thị Chủ Nhà',
-          email: 'chu.nha@example.com',
-          role: 'OWNER',
+          id: 'agent_01',
+          fullName: 'Trần Văn Môi Giới',
+          email: 'moi.gioi@example.com',
+          role: 'AGENT',
         },
         isAuthenticated: true,
       };

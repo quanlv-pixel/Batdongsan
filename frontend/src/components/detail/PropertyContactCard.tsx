@@ -26,6 +26,8 @@ export function PropertyContactCard({ listing }: PropertyContactCardProps) {
   const [scheduleNotice, setScheduleNotice] = useState(false);
 
   const isAdmin = user?.role === 'ADMIN';
+  const isOwner = user?.role === 'OWNER';
+  const isRestrictedRole = isAdmin || isOwner;
 
   const returnToParam = encodeURIComponent(pathname || `/bat-dong-san/${listing.id}`);
   const loginUrl = localizeHref(`/login?returnTo=${returnToParam}`);
@@ -66,7 +68,11 @@ export function PropertyContactCard({ listing }: PropertyContactCardProps) {
         ) {
           setErrorMessage(dict.PropertyDetail.contact.errorSelfListing);
         } else if (err.statusCode === 403) {
-          setErrorMessage(dict.PropertyDetail.contact.errorAdminRole);
+          setErrorMessage(
+            isOwner
+              ? dict.PropertyDetail.contact.errorOwnerRole
+              : dict.PropertyDetail.contact.errorAdminRole,
+          );
         } else {
           setErrorMessage(err.message || dict.PropertyDetail.contact.errorGeneral);
         }
@@ -136,17 +142,24 @@ export function PropertyContactCard({ listing }: PropertyContactCardProps) {
               </Link>
             </div>
           </div>
-        ) : isAdmin ? (
-          /* 2. Admin Notice State */
-          <div className="p-4 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-800 leading-relaxed flex items-start gap-3">
+        ) : isRestrictedRole ? (
+          /* 2. Restricted Role Notice State (ADMIN / OWNER) */
+          <div
+            data-testid="contact-role-restricted-notice"
+            className="p-4 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-800 leading-relaxed flex items-start gap-3"
+          >
             <span className="material-symbols-outlined text-amber-600 text-xl shrink-0 mt-0.5">
-              shield_person
+              {isAdmin ? 'shield_person' : 'home_work'}
             </span>
             <div>
               <p className="font-semibold mb-1">
-                {dict.Navbar.roles.ADMIN}
+                {isAdmin ? dict.Navbar.roles.ADMIN : dict.Navbar.roles.OWNER}
               </p>
-              <p>{dict.PropertyDetail.contact.errorAdminRole}</p>
+              <p>
+                {isAdmin
+                  ? dict.PropertyDetail.contact.errorAdminRole
+                  : dict.PropertyDetail.contact.errorOwnerRole}
+              </p>
             </div>
           </div>
         ) : submittedRequestId ? (
@@ -277,8 +290,8 @@ export function PropertyContactCard({ listing }: PropertyContactCardProps) {
           </form>
         )}
 
-        {/* Secondary Action: Schedule Visit (hidden for ADMIN) */}
-        {!isAdmin && (
+        {/* Secondary Action: Schedule Visit (hidden for ADMIN and OWNER) */}
+        {!isRestrictedRole && (
           <div className="mt-3">
             <button
               type="button"
