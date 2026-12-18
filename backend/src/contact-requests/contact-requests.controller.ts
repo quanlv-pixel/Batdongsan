@@ -30,7 +30,7 @@ export class ContactRequestsController {
   /**
    * POST /api/contact-requests
    * Create a contact request for an APPROVED listing with mandatory consent.
-   * Allowed roles: BUYER, OWNER, AGENT (ADMIN rejected with 403).
+   * Allowed roles: BUYER, AGENT (ADMIN and OWNER rejected with 403).
    */
   @Post()
   @UseGuards(JwtAuthGuard)

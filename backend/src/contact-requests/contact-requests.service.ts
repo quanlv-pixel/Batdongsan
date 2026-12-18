@@ -166,7 +166,7 @@ export class ContactRequestsService {
 
   /**
    * 1. Create a new Contact Request
-   * Allowed roles: BUYER, OWNER, AGENT (ADMIN rejected with 403)
+   * Allowed roles: BUYER, AGENT (ADMIN and OWNER rejected with 403)
    * Requires: APPROVED listing, listing.ownerId !== caller.id, contactConsent === true
    * Business-critical checks & automatic assignment performed inside transaction
    */
@@ -176,6 +176,10 @@ export class ContactRequestsService {
   ) {
     if (caller.role === Role.ADMIN) {
       throw new ForbiddenException('Administrators cannot create contact requests');
+    }
+
+    if (caller.role === Role.OWNER) {
+      throw new ForbiddenException('Property owners cannot create contact requests');
     }
 
     return this.prisma.$transaction(async (tx) => {

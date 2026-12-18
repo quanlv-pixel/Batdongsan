@@ -491,14 +491,13 @@ describe('ContactRequestsService Unit Tests (Phase 2D-2)', () => {
       expect(audit.actorId).toBe('usr_buyer_1');
     });
 
-    it('OWNER creates request for another person listing successfully', async () => {
-      const res = await service.createRequest(
-        { id: 'usr_owner_1', role: Role.OWNER },
-        { listingId: 'lst_approved_agent_owned', contactConsent: true },
-      );
-
-      expect(res.status).toBe(ContactRequestStatus.IN_PROGRESS);
-      expect(res.buyerId).toBe('usr_owner_1');
+    it('OWNER is rejected when attempting to create a contact request (403)', async () => {
+      await expect(
+        service.createRequest(
+          { id: 'usr_owner_1', role: Role.OWNER },
+          { listingId: 'lst_approved_agent_owned', contactConsent: true },
+        ),
+      ).rejects.toThrow(ForbiddenException);
     });
 
     it('AGENT creates request for another person listing successfully', async () => {
@@ -523,8 +522,8 @@ describe('ContactRequestsService Unit Tests (Phase 2D-2)', () => {
     it('rejects self-request for a listing the caller owns (400)', async () => {
       await expect(
         service.createRequest(
-          { id: 'usr_owner_1', role: Role.OWNER },
-          { listingId: 'lst_approved_owner1', contactConsent: true },
+          { id: 'usr_agent_owner', role: Role.AGENT },
+          { listingId: 'lst_approved_agent_owned', contactConsent: true },
         ),
       ).rejects.toThrow(BadRequestException);
     });
