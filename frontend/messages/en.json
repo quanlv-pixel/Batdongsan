@@ -20,7 +20,7 @@
     "enShort": "EN"
   },
   "Navbar": {
-    "brandName": "Batdongsan",
+    "brandName": "Zhome",
     "brandSubtitle": "Property Information System",
     "mainNavAriaLabel": "Main navigation",
     "home": "Home",
@@ -42,7 +42,7 @@
     "admin": "Admin Portal"
   },
   "Footer": {
-    "brandName": "Batdongsan",
+    "brandName": "Zhome",
     "description": "A convenient, trusted online real estate discovery and management platform. A transparent market bridge integrated with an internal Multiple Listing Service (MLS).",
     "exploreHeading": "Explore Properties",
     "forSaleLink": "Properties for Sale",
