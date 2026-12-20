@@ -590,6 +590,18 @@
       "errorSelfListing": "Bạn không thể gửi yêu cầu liên hệ cho bất động sản của chính mình.",
       "errorAdminRole": "Tài khoản Quản trị viên không thể tạo yêu cầu liên hệ khách hàng.",
       "errorOwnerRole": "Tài khoản Chủ nhà không thể tạo yêu cầu liên hệ tư vấn.",
+      "financialLabel": "Khả năng tài chính (tùy chọn)",
+      "financialPlaceholder": "Chưa chọn",
+      "financialCashReady": "Tiền mặt sẵn có",
+      "financialPreApproved": "Đã duyệt hạn mức vay ngân hàng",
+      "financialExploring": "Đang tìm hiểu vay ngân hàng",
+      "financialUnknown": "Chưa xác định",
+      "urgencyLabel": "Thời gian dự kiến giao dịch (tùy chọn)",
+      "urgencyPlaceholder": "Chưa chọn",
+      "urgency30Days": "Mua/thuê trong 30 ngày",
+      "urgency1to3Months": "Từ 1–3 tháng tới",
+      "urgency3to6Months": "Từ 3–6 tháng tới",
+      "urgencyBrowsing": "Chỉ tham khảo dài hạn",
       "errorGeneral": "Đã có lỗi xảy ra khi gửi yêu cầu. Vui lòng thử lại sau.",
       "privacyGuarantee": "Thông tin liên hệ của bạn được xử lý theo Chính sách bảo mật của Batdongsan nhằm phục vụ mục đích tư vấn bất động sản.",
       "scheduleVisit": "Hẹn lịch xem nhà thực tế",
@@ -615,7 +627,8 @@
       "myListings": "Tin đăng của tôi",
       "leads": "Khách hàng của tôi",
       "mls": "Kho tin MLS",
-      "inquiries": "Yêu cầu tư vấn nhận được"
+      "inquiries": "Yêu cầu tư vấn nhận được",
+      "consignments": "Ký gửi bán hộ"
     },
     "myListings": {
       "heading": "Danh sách tin đăng của bạn",
@@ -780,7 +793,8 @@
       "moderation": "Kiểm duyệt tin đăng",
       "requests": "Điều phối yêu cầu",
       "users": "Quản lý người dùng",
-      "mls": "Giám sát MLS"
+      "mls": "Giám sát MLS",
+      "consignments": "Quản lý ký gửi"
     },
     "moderation": {
       "title": "Hàng đợi kiểm duyệt tin đăng",

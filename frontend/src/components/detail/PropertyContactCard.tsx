@@ -3,7 +3,7 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { PublicListingSummary } from '@/types';
+import { FinancialReadiness, PublicListingSummary, UrgencyLevel } from '@/types';
 import { useAuth } from '@/context/AuthContext';
 import { apiClient, ApiClientError } from '@/lib/api-client';
 import { useDictionary, useLocalizedHref } from '@/i18n';
@@ -19,6 +19,8 @@ export function PropertyContactCard({ listing }: PropertyContactCardProps) {
   const { user, isAuthenticated } = useAuth();
 
   const [message, setMessage] = useState('');
+  const [financialReadiness, setFinancialReadiness] = useState<FinancialReadiness | ''>('');
+  const [urgencyLevel, setUrgencyLevel] = useState<UrgencyLevel | ''>('');
   const [consent, setConsent] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -54,10 +56,14 @@ export function PropertyContactCard({ listing }: PropertyContactCardProps) {
         listingId: listing.id,
         message: message.trim() || undefined,
         contactConsent: true,
+        ...(financialReadiness ? { financialReadiness } : {}),
+        ...(urgencyLevel ? { urgencyLevel } : {}),
       });
 
       setSubmittedRequestId(response.id);
       setMessage('');
+      setFinancialReadiness('');
+      setUrgencyLevel('');
       setConsent(false);
     } catch (err: unknown) {
       if (err instanceof ApiClientError) {
@@ -245,6 +251,52 @@ export function PropertyContactCard({ listing }: PropertyContactCardProps) {
                 placeholder={dict.PropertyDetail.contact.messagePlaceholder}
                 className="w-full px-3.5 py-2.5 text-xs sm:text-sm rounded-lg border border-slate-200 bg-white text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#0F766E] focus:ring-1 focus:ring-[#0F766E] resize-none transition-all"
               />
+            </div>
+
+            {/* Optional Lead Qualification Fields (Phương án B Lead Scoring) */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label
+                  htmlFor="contact-financial"
+                  className="block text-[11px] font-semibold text-slate-700 mb-1"
+                >
+                  {dict.PropertyDetail.contact.financialLabel}
+                </label>
+                <select
+                  id="contact-financial"
+                  data-testid="contact-financial-select"
+                  value={financialReadiness}
+                  onChange={(e) => setFinancialReadiness(e.target.value as FinancialReadiness | '')}
+                  className="w-full px-2.5 py-2 text-xs rounded-lg border border-slate-200 bg-white text-slate-800 focus:outline-none focus:border-[#0F766E] focus:ring-1 focus:ring-[#0F766E]"
+                >
+                  <option value="">{dict.PropertyDetail.contact.financialPlaceholder}</option>
+                  <option value="CASH_READY">{dict.PropertyDetail.contact.financialCashReady}</option>
+                  <option value="PRE_APPROVED_LOAN">{dict.PropertyDetail.contact.financialPreApproved}</option>
+                  <option value="EXPLORING_LOAN">{dict.PropertyDetail.contact.financialExploring}</option>
+                  <option value="UNKNOWN">{dict.PropertyDetail.contact.financialUnknown}</option>
+                </select>
+              </div>
+              <div>
+                <label
+                  htmlFor="contact-urgency"
+                  className="block text-[11px] font-semibold text-slate-700 mb-1"
+                >
+                  {dict.PropertyDetail.contact.urgencyLabel}
+                </label>
+                <select
+                  id="contact-urgency"
+                  data-testid="contact-urgency-select"
+                  value={urgencyLevel}
+                  onChange={(e) => setUrgencyLevel(e.target.value as UrgencyLevel | '')}
+                  className="w-full px-2.5 py-2 text-xs rounded-lg border border-slate-200 bg-white text-slate-800 focus:outline-none focus:border-[#0F766E] focus:ring-1 focus:ring-[#0F766E]"
+                >
+                  <option value="">{dict.PropertyDetail.contact.urgencyPlaceholder}</option>
+                  <option value="WITHIN_30_DAYS">{dict.PropertyDetail.contact.urgency30Days}</option>
+                  <option value="ONE_TO_THREE_MONTHS">{dict.PropertyDetail.contact.urgency1to3Months}</option>
+                  <option value="THREE_TO_SIX_MONTHS">{dict.PropertyDetail.contact.urgency3to6Months}</option>
+                  <option value="BROWSING">{dict.PropertyDetail.contact.urgencyBrowsing}</option>
+                </select>
+              </div>
             </div>
 
             {/* Consent Checkbox */}

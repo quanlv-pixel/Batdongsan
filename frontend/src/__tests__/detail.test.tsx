@@ -599,6 +599,65 @@ describe('PHASE 2E-2C — Property Detail & Contact Requests', () => {
 
       createRequestSpy.mockRestore();
     });
+
+    it('forwards optional financialReadiness and urgencyLevel when selected', async () => {
+      mockAuthState = {
+        user: {
+          id: 'buyer_02',
+          fullName: 'Nguyễn Minh Quân',
+          email: 'quan@example.com',
+          role: 'BUYER',
+        },
+        isAuthenticated: true,
+      };
+
+      const createRequestSpy = vi
+        .spyOn(apiClient, 'createContactRequest')
+        .mockResolvedValueOnce({
+          id: 'req_lead_01',
+          listingId: sampleListing.id,
+          buyerId: 'buyer_02',
+          message: 'Tôi cần xem nhà gấp tuần này.',
+          contactConsent: true,
+          status: 'IN_PROGRESS',
+          financialReadiness: 'CASH_READY',
+          urgencyLevel: 'WITHIN_30_DAYS',
+          leadScore: 91.5,
+          leadRating: 'S',
+          createdAt: new Date().toISOString(),
+          assignedAgentId: 'agent_01',
+        });
+
+      render(
+        <AppLocaleProvider locale="vi">
+          <PropertyContactCard listing={sampleListing} />
+        </AppLocaleProvider>,
+      );
+
+      fireEvent.change(screen.getByTestId('contact-financial-select'), {
+        target: { value: 'CASH_READY' },
+      });
+      fireEvent.change(screen.getByTestId('contact-urgency-select'), {
+        target: { value: 'WITHIN_30_DAYS' },
+      });
+      fireEvent.change(screen.getByTestId('contact-message-input'), {
+        target: { value: 'Tôi cần xem nhà gấp tuần này.' },
+      });
+      fireEvent.click(screen.getByTestId('contact-consent-checkbox'));
+      fireEvent.submit(screen.getByTestId('contact-request-form'));
+
+      await waitFor(() => {
+        expect(createRequestSpy).toHaveBeenCalledWith({
+          listingId: sampleListing.id,
+          message: 'Tôi cần xem nhà gấp tuần này.',
+          contactConsent: true,
+          financialReadiness: 'CASH_READY',
+          urgencyLevel: 'WITHIN_30_DAYS',
+        });
+      });
+
+      createRequestSpy.mockRestore();
+    });
   });
 
   describe('8. Dynamic SEO Metadata Generation', () => {

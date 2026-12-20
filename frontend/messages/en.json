@@ -590,6 +590,18 @@
       "errorSelfListing": "You cannot submit a contact request for your own listing.",
       "errorAdminRole": "Administrator accounts cannot create contact requests.",
       "errorOwnerRole": "Property Owner accounts cannot create contact requests.",
+      "financialLabel": "Financial readiness (optional)",
+      "financialPlaceholder": "Not specified",
+      "financialCashReady": "Cash ready",
+      "financialPreApproved": "Pre-approved bank loan",
+      "financialExploring": "Exploring loan options",
+      "financialUnknown": "Undecided",
+      "urgencyLabel": "Expected timeline (optional)",
+      "urgencyPlaceholder": "Not specified",
+      "urgency30Days": "Within 30 days",
+      "urgency1to3Months": "1–3 months",
+      "urgency3to6Months": "3–6 months",
+      "urgencyBrowsing": "Just browsing",
       "errorGeneral": "An error occurred while sending your request. Please try again.",
       "privacyGuarantee": "Your contact information is processed under Batdongsan's Privacy Policy solely for property consultation purposes.",
       "scheduleVisit": "Schedule a Property Visit",
@@ -615,7 +627,8 @@
       "myListings": "My Listings",
       "leads": "Assigned Leads",
       "mls": "MLS Network",
-      "inquiries": "Received Inquiries"
+      "inquiries": "Received Inquiries",
+      "consignments": "Consignments"
     },
     "myListings": {
       "heading": "Your Property Listings",
@@ -780,7 +793,8 @@
       "moderation": "Listing Moderation",
       "requests": "Request Dispatch",
       "users": "User Management",
-      "mls": "MLS Oversight"
+      "mls": "MLS Oversight",
+      "consignments": "Consignments"
     },
     "moderation": {
       "title": "Listing Moderation Queue",

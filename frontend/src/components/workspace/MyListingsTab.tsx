@@ -6,7 +6,7 @@ import { useDictionary, useLocalizedHref, useLocale } from '@/i18n';
 import { apiClient } from '@/lib/api-client';
 import { formatVndPrice, formatArea } from '@/lib/formatters';
 import { localizeApiError } from '@/lib/i18n-errors';
-import { ListingStatus, MyListingItem } from '@/types';
+import { BoostTier, ListingStatus, MyListingItem } from '@/types';
 import { CreateListingModal } from './CreateListingModal';
 import { GrantMlsModal } from './GrantMlsModal';
 
@@ -41,6 +41,40 @@ export function MyListingsTab({ userRole, locale: propLocale }: MyListingsTabPro
   const [shareTargetListingId, setShareTargetListingId] = useState<string | undefined>();
   const [submittingListingId, setSubmittingListingId] = useState<string | null>(null);
   const [mutatingListingId, setMutatingListingId] = useState<string | null>(null);
+  const [boostingListing, setBoostingListing] = useState<MyListingItem | null>(null);
+  const [isBoosting, setIsBoosting] = useState(false);
+
+  const handleSelectBoostTier = async (tier: BoostTier) => {
+    if (!boostingListing) return;
+    setIsBoosting(true);
+    setActionNotice(null);
+    setErrorState(null);
+    try {
+      const res = await apiClient.boostListing(boostingListing.id, tier);
+      setListings((prev) =>
+        prev.map((l) =>
+          l.id === boostingListing.id
+            ? {
+                ...l,
+                boostTier: res.boostTier,
+                boostPriority: res.boostPriority,
+                boostExpiresAt: res.boostExpiresAt,
+              }
+            : l,
+        ),
+      );
+      setActionNotice(
+        locale === 'en'
+          ? `Boost package updated to ${tier}.`
+          : `Đã kích hoạt gói đẩy tin ${tier === 'DIAMOND' ? 'Kim Cương (VIP)' : tier === 'SILVER' ? 'Bạc (Nổi bật)' : 'Thường (Miễn phí)'} thành công!`,
+      );
+      setBoostingListing(null);
+    } catch (err: unknown) {
+      setErrorState({ err, fallbackKey: 'submitListingFailed' });
+    } finally {
+      setIsBoosting(false);
+    }
+  };
 
   useEffect(() => {
     let ignore = false;
@@ -449,6 +483,29 @@ export function MyListingsTab({ userRole, locale: propLocale }: MyListingsTabPro
                       </button>
                     )}
 
+                    {/* VIP Boost Button for Approved Listings */}
+                    {item.status === 'APPROVED' && (
+                      <button
+                        type="button"
+                        onClick={() => setBoostingListing(item)}
+                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-amber-300 bg-amber-50 text-amber-800 font-semibold hover:bg-amber-100 transition-colors"
+                        data-testid={`boost-listing-btn-${item.id}`}
+                      >
+                        <span className="material-symbols-outlined text-sm">workspace_premium</span>
+                        <span>
+                          {item.boostTier === 'DIAMOND'
+                            ? 'VIP'
+                            : item.boostTier === 'SILVER'
+                              ? locale === 'en'
+                                ? 'Featured'
+                                : 'Nổi bật'
+                              : locale === 'en'
+                                ? 'Boost VIP'
+                                : 'Đẩy tin VIP'}
+                        </span>
+                      </button>
+                    )}
+
                     {/* Archive Button for Approved Listings */}
                     {item.status === 'APPROVED' && (
                       <button
@@ -561,6 +618,110 @@ export function MyListingsTab({ userRole, locale: propLocale }: MyListingsTabPro
             setActionNotice('Đã cấp quyền chia sẻ MLS thành công!');
           }}
         />
+      )}
+
+      {/* Simulated VIP Boost Packages Modal */}
+      {boostingListing && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm p-4">
+          <div
+            role="dialog"
+            aria-modal="true"
+            data-testid="boost-packages-modal"
+            className="w-full max-w-2xl bg-white rounded-2xl border border-slate-200 shadow-xl p-6 space-y-5"
+          >
+            <div className="flex items-start justify-between">
+              <div>
+                <h3 className="text-lg font-bold text-[#142B4A]">
+                  {locale === 'en' ? 'Upgrade Listing Boost Package' : 'Chọn gói đẩy tin hiển thị'}
+                </h3>
+                <p className="text-xs text-slate-500 mt-0.5 truncate max-w-md">
+                  {boostingListing.title}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setBoostingListing(null)}
+                className="text-slate-400 hover:text-slate-700"
+              >
+                <span className="material-symbols-outlined">close</span>
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              {[
+                {
+                  tier: 'FREE' as BoostTier,
+                  name: locale === 'en' ? 'Free Tier' : 'Gói Thường',
+                  price: locale === 'en' ? '0 VND' : '0đ',
+                  duration: locale === 'en' ? 'Permanent' : 'Vĩnh viễn',
+                  desc: locale === 'en' ? 'Standard display order (priority 0).' : 'Hiển thị theo thứ tự chuẩn (mức ưu tiên 0).',
+                  cls: 'border-slate-200 bg-slate-50/40',
+                  btnCls: 'bg-slate-700 hover:bg-slate-800 text-white',
+                },
+                {
+                  tier: 'SILVER' as BoostTier,
+                  name: locale === 'en' ? 'Silver Boost' : 'Gói Bạc',
+                  price: locale === 'en' ? '199,000 VND' : '199.000đ',
+                  duration: locale === 'en' ? '7 days' : '7 ngày',
+                  desc: locale === 'en' ? 'Featured badge, top group priority.' : 'Huy hiệu Nổi bật, ưu tiên nhóm Top 10.',
+                  cls: 'border-indigo-200 bg-indigo-50/40',
+                  btnCls: 'bg-indigo-600 hover:bg-indigo-700 text-white',
+                },
+                {
+                  tier: 'DIAMOND' as BoostTier,
+                  name: locale === 'en' ? 'Diamond VIP' : 'Gói Kim Cương',
+                  price: locale === 'en' ? '499,000 VND' : '499.000đ',
+                  duration: locale === 'en' ? '15 days' : '15 ngày',
+                  desc: locale === 'en' ? 'VIP badge, highest On-Top placement.' : 'Huy hiệu VIP, ưu tiên On-Top hàng đầu.',
+                  cls: 'border-amber-300 bg-amber-50/60',
+                  btnCls: 'bg-amber-500 hover:bg-amber-600 text-white',
+                },
+              ].map((pkg) => {
+                const isActive = (boostingListing.boostTier ?? 'FREE') === pkg.tier;
+                return (
+                  <div
+                    key={pkg.tier}
+                    className={`rounded-xl border p-4 flex flex-col justify-between gap-3 ${pkg.cls}`}
+                  >
+                    <div className="space-y-1.5">
+                      <div className="flex items-center justify-between">
+                        <span className="font-bold text-sm text-[#142B4A]">{pkg.name}</span>
+                        {isActive && (
+                          <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-100 text-emerald-800">
+                            {locale === 'en' ? 'Active' : 'Đang dùng'}
+                          </span>
+                        )}
+                      </div>
+                      <div className="text-lg font-extrabold text-[#0F766E]">{pkg.price}</div>
+                      <div className="text-[11px] font-semibold text-slate-500">{pkg.duration}</div>
+                      <p className="text-xs text-slate-600 leading-relaxed pt-1">{pkg.desc}</p>
+                    </div>
+                    <button
+                      type="button"
+                      disabled={isBoosting || isActive}
+                      onClick={() => void handleSelectBoostTier(pkg.tier)}
+                      data-testid={`select-boost-${pkg.tier.toLowerCase()}`}
+                      className={`w-full py-2 rounded-lg text-xs font-semibold transition-colors disabled:opacity-50 ${pkg.btnCls}`}
+                    >
+                      {isActive
+                        ? locale === 'en'
+                          ? 'Current plan'
+                          : 'Đang kích hoạt'
+                        : locale === 'en'
+                          ? 'Activate (demo)'
+                          : 'Kích hoạt (mô phỏng)'}
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+            <p className="text-[11px] text-slate-400">
+              {locale === 'en'
+                ? 'Note: Simulated package activation for demo purposes — no real payment is charged.'
+                : 'Lưu ý: Chức năng nâng cấp gói mô phỏng phục vụ đồ án, không thu phí ngân hàng thật.'}
+            </p>
+          </div>
+        </div>
       )}
     </div>
   );
