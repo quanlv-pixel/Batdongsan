@@ -1528,8 +1528,8 @@ async function main() {
       i <= 6 ? diamondExpires : i <= 18 ? silverExpires : null;
 
     const ownerId = bulkOwners[(i - 1) % bulkOwners.length];
-    const title = `${bulkTypeLabels[propertyType]} ${loc.district} #${idx} ${isRent ? "cho thuê" : "chính chủ"}`;
-    const description = `Tin bất động sản mẫu #${idx} tại ${loc.ward}, ${loc.district}, ${loc.province}. Diện tích sử dụng ${areaSqm}m2, pháp lý minh bạch, giao thông thuận tiện, phù hợp an cư hoặc đầu tư lâu dài.`;
+    const title = `${bulkTypeLabels[propertyType]} ${loc.district} ${isRent ? "cho thuê" : "chính chủ"}`;
+    const description = `Bất động sản tại ${loc.ward}, ${loc.district}, ${loc.province}. Diện tích sử dụng ${areaSqm}m2, pháp lý minh bạch, giao thông thuận tiện, phù hợp an cư hoặc đầu tư lâu dài.`;
     const imgUrl = bulkImages[(i - 1) % bulkImages.length];
 
     await prisma.listing.upsert({
