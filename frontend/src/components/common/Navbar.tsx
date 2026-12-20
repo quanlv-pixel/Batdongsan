@@ -93,7 +93,7 @@ export function Navbar() {
           >
             {dict.Navbar.forRent}
           </Link>
-          {isAuthenticated && user && user.role !== 'ADMIN' && (
+          {isAuthenticated && user && (user.role === 'BUYER' || user.role === 'AGENT') && (
             <Link
               href={localizeHref('/tin-da-luu')}
               className="text-sm font-medium text-[#475569] hover:text-[#0F766E] transition-colors flex items-center gap-1"
@@ -231,7 +231,7 @@ export function Navbar() {
           >
             {dict.Navbar.forRent}
           </Link>
-          {isAuthenticated && user && user.role !== 'ADMIN' && (
+          {isAuthenticated && user && (user.role === 'BUYER' || user.role === 'AGENT') && (
             <Link
               href={localizeHref('/tin-da-luu')}
               onClick={() => setIsMenuOpen(false)}

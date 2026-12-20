@@ -4,7 +4,9 @@ import { SavedListingsController } from './saved-listings.controller.js';
 import { SavedListingsService } from './saved-listings.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard.js';
-import { ListingStatus, PropertyType, TransactionType } from '../generated/prisma/enums.js';
+import { RolesGuard } from '../auth/guards/roles.guard.js';
+import { ROLES_KEY } from '../auth/decorators/roles.decorator.js';
+import { ListingStatus, PropertyType, Role, TransactionType } from '../generated/prisma/enums.js';
 
 describe('SavedListingsModule Unit Tests', () => {
   let service: SavedListingsService;
@@ -169,10 +171,13 @@ describe('SavedListingsModule Unit Tests', () => {
     controller = moduleRef.get(SavedListingsController);
   });
 
-  it('requires JwtAuthGuard on SavedListingsController', () => {
+  it('requires JwtAuthGuard and RolesGuard(BUYER, AGENT) on SavedListingsController', () => {
     const guards = Reflect.getMetadata('__guards__', SavedListingsController);
     expect(guards).toBeDefined();
     expect(guards).toContain(JwtAuthGuard);
+    expect(guards).toContain(RolesGuard);
+    const roles = Reflect.getMetadata(ROLES_KEY, SavedListingsController);
+    expect(roles).toEqual([Role.BUYER, Role.AGENT]);
   });
 
   it('idempotently saves an APPROVED listing and returns saved: true', async () => {

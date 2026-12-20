@@ -12,10 +12,14 @@ import {
 import { SavedListingsService } from './saved-listings.service.js';
 import { QuerySavedListingsDto } from './dto/query-saved-listings.dto.js';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard.js';
+import { RolesGuard } from '../auth/guards/roles.guard.js';
+import { Roles } from '../auth/decorators/roles.decorator.js';
 import { CurrentUser } from '../auth/decorators/current-user.decorator.js';
+import { Role } from '../generated/prisma/enums.js';
 
 @Controller('saved-listings')
-@UseGuards(JwtAuthGuard)
+@UseGuards(JwtAuthGuard, RolesGuard)
+@Roles(Role.BUYER, Role.AGENT)
 export class SavedListingsController {
   constructor(private readonly savedListingsService: SavedListingsService) {}
 

@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
+import { useAuth } from '@/context/AuthContext';
 import { useSavedListings } from '@/context/SavedListingsContext';
 import { useDictionary, useLocalizedHref } from '@/i18n';
 
@@ -18,8 +19,18 @@ export function SaveListingButton({
 }: SaveListingButtonProps) {
   const dict = useDictionary();
   const localizeHref = useLocalizedHref();
+  const { user, isAuthenticated: authIsAuthenticated } = useAuth();
   const { isAuthenticated, isSaved, isPending, toggleSave } = useSavedListings();
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  if (
+    authIsAuthenticated &&
+    user &&
+    user.role !== 'BUYER' &&
+    user.role !== 'AGENT'
+  ) {
+    return null;
+  }
 
   const saved = isSaved(listingId);
   const pending = isPending(listingId);

@@ -47,7 +47,7 @@ export function SavedListingsProvider({
   const canSaveListings =
     isAuthenticated &&
     Boolean(user) &&
-    user?.role !== 'ADMIN';
+    (user?.role === 'BUYER' || user?.role === 'AGENT');
 
   const activeUserId = canSaveListings ? (user?.id ?? null) : null;
 

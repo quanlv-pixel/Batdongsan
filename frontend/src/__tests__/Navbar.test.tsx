@@ -248,7 +248,7 @@ describe('Navbar Component Tests', () => {
     expect(screen.queryByTestId('mobile-navbar-saved-link')).toBeNull();
   });
 
-  it('10. Saved listings link is shown for BUYER/OWNER/AGENT and hidden for GUEST', () => {
+  it('10. Saved listings link is shown for BUYER/AGENT and hidden for OWNER, ADMIN, and GUEST', () => {
     vi.spyOn(AuthContextModule, 'useAuth').mockReturnValue({
       user: null,
       isAuthenticated: false,
@@ -278,9 +278,31 @@ describe('Navbar Component Tests', () => {
       refreshUser: vi.fn(),
     });
 
-    render(<Navbar />);
+    const { unmount: unmountBuyer } = render(<Navbar />);
     const savedLink = screen.getByTestId('navbar-saved-link');
     expect(savedLink.getAttribute('href')).toBe('/tin-da-luu');
+    unmountBuyer();
+
+    // OWNER and ADMIN must NOT see Saved Listings link
+    for (const role of ['OWNER', 'ADMIN'] as const) {
+      vi.spyOn(AuthContextModule, 'useAuth').mockReturnValue({
+        user: {
+          id: `usr_${role.toLowerCase()}`,
+          email: `${role.toLowerCase()}@test.com`,
+          fullName: `User ${role}`,
+          role,
+        },
+        isAuthenticated: true,
+        isLoading: false,
+        login: vi.fn(),
+        register: vi.fn(),
+        logout: vi.fn(),
+        refreshUser: vi.fn(),
+      });
+      const { unmount: unmountRole } = render(<Navbar />);
+      expect(screen.queryByTestId('navbar-saved-link')).toBeNull();
+      unmountRole();
+    }
   });
 
   it('11. Sent requests link is shown only for BUYER and hidden for OWNER, AGENT, ADMIN, and GUEST', () => {

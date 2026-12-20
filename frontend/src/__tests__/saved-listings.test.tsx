@@ -203,4 +203,34 @@ describe('Saved Listings Feature Tests', () => {
       expect(screen.getByTestId('saved-listings-empty')).toBeDefined();
     });
   });
+
+  it('SaveListingButton is hidden for OWNER and ADMIN roles', () => {
+    for (const role of ['OWNER', 'ADMIN'] as const) {
+      vi.spyOn(AuthContextModule, 'useAuth').mockReturnValue({
+        user: {
+          id: `usr_${role.toLowerCase()}`,
+          email: `${role.toLowerCase()}@test.com`,
+          fullName: `User ${role}`,
+          role,
+        },
+        isAuthenticated: true,
+        isLoading: false,
+        login: vi.fn(),
+        register: vi.fn(),
+        logout: vi.fn(),
+        refreshUser: vi.fn(),
+      });
+
+      const { unmount } = render(
+        <AppLocaleProvider locale="vi" messages={getDictionary('vi')} prefixEnabled={true}>
+          <SavedListingsProvider>
+            <SaveListingButton listingId="lst_saved_01" />
+          </SavedListingsProvider>
+        </AppLocaleProvider>,
+      );
+
+      expect(screen.queryByTestId('save-listing-btn-lst_saved_01')).toBeNull();
+      unmount();
+    }
+  });
 });
