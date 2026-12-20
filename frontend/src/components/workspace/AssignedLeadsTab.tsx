@@ -6,7 +6,13 @@ import { useDictionary, useLocalizedHref, useLocale } from '@/i18n';
 import { apiClient } from '@/lib/api-client';
 import { formatVndPrice } from '@/lib/formatters';
 import { localizeApiError } from '@/lib/i18n-errors';
-import { AssignedLeadItem, ContactRequestStatus } from '@/types';
+import {
+  AssignedLeadItem,
+  ContactRequestStatus,
+  FinancialReadiness,
+  LeadRating,
+  UrgencyLevel,
+} from '@/types';
 
 interface AssignedLeadsTabProps {
   locale?: string;
@@ -20,6 +26,8 @@ export function AssignedLeadsTab({ locale: propLocale }: AssignedLeadsTabProps =
 
   const [leads, setLeads] = useState<AssignedLeadItem[]>([]);
   const [selectedStatus, setSelectedStatus] = useState<string>('ALL');
+  const [leadRatingFilter, setLeadRatingFilter] = useState<'ALL' | LeadRating>('ALL');
+  const [sortBy, setSortBy] = useState<'score' | 'newest'>('score');
   const [isLoading, setIsLoading] = useState(true);
   const [errorState, setErrorState] = useState<{
     err: unknown;
@@ -43,6 +51,8 @@ export function AssignedLeadsTab({ locale: propLocale }: AssignedLeadsTabProps =
       try {
         const res = await apiClient.getAssignedContactRequests({
           status: selectedStatus && selectedStatus !== 'ALL' ? selectedStatus : undefined,
+          leadRating: leadRatingFilter === 'ALL' ? undefined : leadRatingFilter,
+          sortBy,
           limit: 50,
         });
         if (!ignore) {
@@ -60,7 +70,7 @@ export function AssignedLeadsTab({ locale: propLocale }: AssignedLeadsTabProps =
     return () => {
       ignore = true;
     };
-  }, [selectedStatus]);
+  }, [selectedStatus, leadRatingFilter, sortBy]);
 
   const handleUpdateStatus = async (
     id: string,
@@ -84,6 +94,49 @@ export function AssignedLeadsTab({ locale: propLocale }: AssignedLeadsTabProps =
     } finally {
       setIsProcessing(false);
     }
+  };
+
+  const getLeadRatingBadge = (rating?: LeadRating, score?: number) => {
+    if (!rating && score === undefined) return null;
+    const resolvedRating: LeadRating = rating ?? 'C';
+    const styles: Record<LeadRating, string> = {
+      S: 'bg-rose-50 text-rose-800 border-rose-300',
+      A: 'bg-amber-50 text-amber-800 border-amber-300',
+      B: 'bg-sky-50 text-sky-800 border-sky-300',
+      C: 'bg-slate-100 text-slate-700 border-slate-300',
+    };
+    const tierLabel = locale === 'en' ? 'Tier' : 'Hạng';
+    return (
+      <span
+        data-testid={`lead-rating-badge-${resolvedRating}`}
+        className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold border ${styles[resolvedRating]}`}
+      >
+        {tierLabel} {resolvedRating}
+        {score !== undefined ? ` · ${score}/100` : ''}
+      </span>
+    );
+  };
+
+  const getFinancialLabel = (value?: FinancialReadiness | null) => {
+    if (!value) return null;
+    const map: Record<FinancialReadiness, string> = {
+      CASH_READY: locale === 'en' ? 'Cash ready' : 'Tiền mặt sẵn có',
+      PRE_APPROVED_LOAN: locale === 'en' ? 'Pre-approved loan' : 'Đã duyệt vay',
+      EXPLORING_LOAN: locale === 'en' ? 'Exploring loan' : 'Tìm hiểu vay',
+      UNKNOWN: locale === 'en' ? 'Unknown' : 'Chưa xác định',
+    };
+    return map[value] ?? null;
+  };
+
+  const getUrgencyLabel = (value?: UrgencyLevel | null) => {
+    if (!value) return null;
+    const map: Record<UrgencyLevel, string> = {
+      WITHIN_30_DAYS: locale === 'en' ? 'Within 30 days' : 'Trong 30 ngày',
+      ONE_TO_THREE_MONTHS: locale === 'en' ? '1–3 months' : '1–3 tháng',
+      THREE_TO_SIX_MONTHS: locale === 'en' ? '3–6 months' : '3–6 tháng',
+      BROWSING: locale === 'en' ? 'Browsing' : 'Tham khảo',
+    };
+    return map[value] ?? null;
   };
 
   const getStatusBadge = (status: ContactRequestStatus) => {
@@ -188,27 +241,54 @@ export function AssignedLeadsTab({ locale: propLocale }: AssignedLeadsTabProps =
       )}
 
       {/* Filter Tabs */}
-      <div className="flex flex-wrap items-center gap-2">
-        {[
-          { key: 'ALL', label: dict.Workspace.leads.filterAll },
-          { key: 'IN_PROGRESS', label: dict.Workspace.leads.filterInProgress },
-          { key: 'COMPLETED', label: dict.Workspace.leads.filterCompleted },
-          { key: 'REJECTED', label: dict.Workspace.leads.filterRejected },
-        ].map((tab) => (
-          <button
-            key={tab.key}
-            type="button"
-            onClick={() => setSelectedStatus(tab.key)}
-            className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all ${
-              selectedStatus === tab.key
-                ? 'bg-[#142B4A] text-white shadow-xs'
-                : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50'
-            }`}
-            data-testid={`lead-filter-${tab.key.toLowerCase()}`}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-2">
+          {[
+            { key: 'ALL', label: dict.Workspace.leads.filterAll },
+            { key: 'IN_PROGRESS', label: dict.Workspace.leads.filterInProgress },
+            { key: 'COMPLETED', label: dict.Workspace.leads.filterCompleted },
+            { key: 'REJECTED', label: dict.Workspace.leads.filterRejected },
+          ].map((tab) => (
+            <button
+              key={tab.key}
+              type="button"
+              onClick={() => setSelectedStatus(tab.key)}
+              className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+                selectedStatus === tab.key
+                  ? 'bg-[#142B4A] text-white shadow-xs'
+                  : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50'
+              }`}
+              data-testid={`lead-filter-${tab.key.toLowerCase()}`}
+            >
+              {tab.label}
+            </button>
+          ))}
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <select
+            data-testid="lead-rating-filter"
+            value={leadRatingFilter}
+            onChange={(e) => setLeadRatingFilter(e.target.value as 'ALL' | LeadRating)}
+            className="text-xs px-2.5 py-1.5 border border-slate-200 rounded-lg bg-white text-slate-700 focus:outline-none focus:ring-2 focus:ring-[#0F766E]/30"
           >
-            {tab.label}
-          </button>
-        ))}
+            <option value="ALL">{locale === 'en' ? 'All tiers' : 'Tất cả hạng'}</option>
+            <option value="S">{locale === 'en' ? 'Tier S (≥85)' : 'Hạng S (≥85)'}</option>
+            <option value="A">{locale === 'en' ? 'Tier A (65–84)' : 'Hạng A (65–84)'}</option>
+            <option value="B">{locale === 'en' ? 'Tier B (40–64)' : 'Hạng B (40–64)'}</option>
+            <option value="C">{locale === 'en' ? 'Tier C (<40)' : 'Hạng C (<40)'}</option>
+          </select>
+
+          <select
+            data-testid="lead-sort-select"
+            value={sortBy}
+            onChange={(e) => setSortBy(e.target.value as 'score' | 'newest')}
+            className="text-xs px-2.5 py-1.5 border border-slate-200 rounded-lg bg-white text-slate-700 focus:outline-none focus:ring-2 focus:ring-[#0F766E]/30"
+          >
+            <option value="score">{locale === 'en' ? 'Highest score' : 'Điểm cao nhất'}</option>
+            <option value="newest">{locale === 'en' ? 'Newest' : 'Mới nhất'}</option>
+          </select>
+        </div>
       </div>
 
       {/* Content */}
@@ -249,8 +329,9 @@ export function AssignedLeadsTab({ locale: propLocale }: AssignedLeadsTabProps =
               >
                 {/* Header: Status, ID & Date */}
                 <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3">
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
                     {getStatusBadge(item.status)}
+                    {getLeadRatingBadge(item.leadRating, item.leadScore)}
                     <span className="text-xs font-mono text-slate-400">
                       #{item.id}
                     </span>
@@ -323,6 +404,21 @@ export function AssignedLeadsTab({ locale: propLocale }: AssignedLeadsTabProps =
                       <p className="text-xs text-slate-500 italic">
                         {dict.Workspace.leads.consentDenied}
                       </p>
+                    )}
+
+                    {(item.financialReadiness || item.urgencyLevel) && (
+                      <div className="flex flex-wrap gap-1.5 pt-1">
+                        {item.financialReadiness && (
+                          <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                            {getFinancialLabel(item.financialReadiness)}
+                          </span>
+                        )}
+                        {item.urgencyLevel && (
+                          <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200">
+                            {getUrgencyLabel(item.urgencyLevel)}
+                          </span>
+                        )}
+                      </div>
                     )}
 
                     {item.message && (
