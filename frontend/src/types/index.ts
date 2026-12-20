@@ -34,6 +34,22 @@ export type ContactRequestStatus =
 
 export type MlsSharePermission = 'VIEW' | 'MANAGE';
 
+export type BoostTier = 'FREE' | 'SILVER' | 'DIAMOND';
+export type EmploymentType = 'FULL_TIME' | 'PARTNER';
+export type ContractStatus = 'ACTIVE' | 'EXPIRED';
+export type ConsignmentStatus = 'NEW' | 'ASSIGNED' | 'IN_PROGRESS' | 'COMPLETED' | 'CANCELLED';
+export type FinancialReadiness = 'CASH_READY' | 'PRE_APPROVED_LOAN' | 'EXPLORING_LOAN' | 'UNKNOWN';
+export type UrgencyLevel = 'WITHIN_30_DAYS' | 'ONE_TO_THREE_MONTHS' | 'THREE_TO_SIX_MONTHS' | 'BROWSING';
+export type LeadRating = 'S' | 'A' | 'B' | 'C';
+
+export interface LeadScoreBreakdown {
+  financial: number;
+  urgency: number;
+  verification: number;
+  engagement: number;
+  clarity: number;
+}
+
 export interface User {
   id: string;
   email: string;
@@ -157,6 +173,9 @@ export interface PublicListingSummary {
   district: string;
   ward: string | null;
   status: ListingStatus;
+  boostTier?: BoostTier;
+  boostPriority?: number;
+  boostExpiresAt?: string | null;
   createdAt: string;
   updatedAt: string;
   images: ListingImage[];
@@ -215,6 +234,8 @@ export interface CreateContactRequestInput {
   listingId: string;
   message?: string;
   contactConsent: boolean;
+  financialReadiness?: FinancialReadiness;
+  urgencyLevel?: UrgencyLevel;
 }
 
 export interface ContactRequestResponse {
@@ -224,6 +245,11 @@ export interface ContactRequestResponse {
   message: string | null;
   contactConsent: boolean;
   status: ContactRequestStatus;
+  financialReadiness?: FinancialReadiness | null;
+  urgencyLevel?: UrgencyLevel | null;
+  leadScore?: number;
+  leadRating?: LeadRating;
+  leadScoreBreakdown?: LeadScoreBreakdown | null;
   createdAt: string;
   assignedAgentId: string | null;
 }

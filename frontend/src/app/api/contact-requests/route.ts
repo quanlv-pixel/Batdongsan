@@ -43,11 +43,16 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const { listingId, message, contactConsent } = body as {
+    const { listingId, message, contactConsent, financialReadiness, urgencyLevel } = body as {
       listingId?: unknown;
       message?: unknown;
       contactConsent?: unknown;
+      financialReadiness?: unknown;
+      urgencyLevel?: unknown;
     };
+
+    const VALID_FINANCIAL = ['CASH_READY', 'PRE_APPROVED_LOAN', 'EXPLORING_LOAN', 'UNKNOWN'];
+    const VALID_URGENCY = ['WITHIN_30_DAYS', 'ONE_TO_THREE_MONTHS', 'THREE_TO_SIX_MONTHS', 'BROWSING'];
 
     if (!listingId || typeof listingId !== 'string' || !listingId.trim()) {
       return NextResponse.json(
@@ -98,6 +103,8 @@ export async function POST(request: NextRequest) {
       listingId: string;
       contactConsent: boolean;
       message?: string;
+      financialReadiness?: string;
+      urgencyLevel?: string;
     } = {
       listingId: listingId.trim(),
       contactConsent: true,
@@ -105,6 +112,12 @@ export async function POST(request: NextRequest) {
 
     if (typeof message === 'string' && message.trim().length > 0) {
       backendPayload.message = message.trim();
+    }
+    if (typeof financialReadiness === 'string' && VALID_FINANCIAL.includes(financialReadiness)) {
+      backendPayload.financialReadiness = financialReadiness;
+    }
+    if (typeof urgencyLevel === 'string' && VALID_URGENCY.includes(urgencyLevel)) {
+      backendPayload.urgencyLevel = urgencyLevel;
     }
 
     const backendUrl = getBackendBaseUrl();

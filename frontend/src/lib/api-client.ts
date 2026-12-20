@@ -35,6 +35,12 @@ import {
   AdminAgentOption,
   AdminMlsSharesResponse,
   Role,
+  BoostTier,
+  AgentContractItem,
+  ConsignmentRequestItem,
+  ConsignmentStatus,
+  PropertyType,
+  TransactionType,
   SavedListingIdsResponse,
   SavedListingsResponse,
 } from '@/types';
@@ -318,6 +324,26 @@ class ApiClient {
     );
   }
 
+  public async boostListing(
+    id: string,
+    tier: BoostTier,
+  ): Promise<{
+    id: string;
+    boostTier: BoostTier;
+    boostPriority: number;
+    boostExpiresAt: string | null;
+    simulatedPriceVnd: number;
+    message: string;
+  }> {
+    return this.request(
+      `/api/listings/${encodeURIComponent(id)}/boost`,
+      {
+        method: 'POST',
+        body: JSON.stringify({ tier }),
+      },
+    );
+  }
+
   // ── Workspace: Contact Requests & Leads (BFF) ───────────────
 
   public async getMyContactRequests(params?: {
@@ -338,11 +364,15 @@ class ApiClient {
 
   public async getAssignedContactRequests(params?: {
     status?: string;
+    leadRating?: string;
+    sortBy?: 'newest' | 'score';
     page?: number;
     limit?: number;
   }): Promise<AssignedLeadsResponse> {
     const query = new URLSearchParams();
     if (params?.status) query.set('status', params.status);
+    if (params?.leadRating) query.set('leadRating', params.leadRating);
+    if (params?.sortBy) query.set('sortBy', params.sortBy);
     if (params?.page) query.set('page', String(params.page));
     if (params?.limit) query.set('limit', String(params.limit));
     const qs = query.toString();
@@ -499,6 +529,8 @@ class ApiClient {
     page?: number;
     limit?: number;
     status?: string;
+    leadRating?: string;
+    sortBy?: 'newest' | 'score';
     unassigned?: boolean;
     agentId?: string;
   }): Promise<AdminContactRequestsResponse> {
@@ -506,6 +538,8 @@ class ApiClient {
     if (params?.page) query.set('page', String(params.page));
     if (params?.limit) query.set('limit', String(params.limit));
     if (params?.status) query.set('status', params.status);
+    if (params?.leadRating) query.set('leadRating', params.leadRating);
+    if (params?.sortBy) query.set('sortBy', params.sortBy);
     if (params?.unassigned !== undefined) query.set('unassigned', String(params.unassigned));
     if (params?.agentId) query.set('agentId', params.agentId);
     const qs = query.toString();
@@ -615,6 +649,88 @@ class ApiClient {
       {
         method: 'PATCH',
         body: JSON.stringify(data),
+      },
+    );
+  }
+
+  public async upsertAgentContract(
+    id: string,
+    data: Omit<AgentContractItem, 'id' | 'agentId' | 'createdAt' | 'updatedAt'>,
+  ): Promise<AgentContractItem> {
+    return this.request<AgentContractItem>(
+      `/api/admin/users/${encodeURIComponent(id)}/contract`,
+      {
+        method: 'PATCH',
+        body: JSON.stringify(data),
+      },
+    );
+  }
+
+  // ── Consignments (Ký gửi bán hộ) ─────────────────────────────
+
+  public async createConsignment(data: {
+    title: string;
+    propertyType: PropertyType;
+    transactionType: TransactionType;
+    expectedPriceVnd: string;
+    areaSqm: number;
+    province: string;
+    district: string;
+    ward?: string;
+    notes?: string;
+  }): Promise<ConsignmentRequestItem> {
+    return this.request<ConsignmentRequestItem>(
+      '/api/contact-requests/consignments',
+      {
+        method: 'POST',
+        body: JSON.stringify(data),
+      },
+    );
+  }
+
+  public async getMyConsignments(): Promise<ConsignmentRequestItem[]> {
+    return this.request<ConsignmentRequestItem[]>(
+      '/api/contact-requests/consignments?scope=mine',
+      { method: 'GET' },
+    );
+  }
+
+  public async getAssignedConsignments(): Promise<ConsignmentRequestItem[]> {
+    return this.request<ConsignmentRequestItem[]>(
+      '/api/contact-requests/consignments?scope=assigned',
+      { method: 'GET' },
+    );
+  }
+
+  public async getAdminConsignments(): Promise<ConsignmentRequestItem[]> {
+    return this.request<ConsignmentRequestItem[]>(
+      '/api/contact-requests/consignments?scope=admin',
+      { method: 'GET' },
+    );
+  }
+
+  public async assignConsignment(
+    id: string,
+    agentId: string,
+  ): Promise<ConsignmentRequestItem> {
+    return this.request<ConsignmentRequestItem>(
+      `/api/contact-requests/consignments/${encodeURIComponent(id)}/assign`,
+      {
+        method: 'PATCH',
+        body: JSON.stringify({ agentId }),
+      },
+    );
+  }
+
+  public async updateConsignmentStatus(
+    id: string,
+    status: ConsignmentStatus,
+  ): Promise<ConsignmentRequestItem> {
+    return this.request<ConsignmentRequestItem>(
+      `/api/contact-requests/consignments/${encodeURIComponent(id)}/status`,
+      {
+        method: 'PATCH',
+        body: JSON.stringify({ status }),
       },
     );
   }

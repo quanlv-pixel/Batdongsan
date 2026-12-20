@@ -1,4 +1,9 @@
 import {
+  BoostTier,
+  ConsignmentStatus,
+  FinancialReadiness,
+  LeadRating,
+  LeadScoreBreakdown,
   ListingImage,
   ListingStatus,
   MlsSharePermission,
@@ -8,6 +13,7 @@ import {
   ContactRequestStatus,
   TransactionType,
   PublicListingSummary,
+  UrgencyLevel,
 } from './index';
 
 export interface ModerationLogEntry {
@@ -34,6 +40,9 @@ export interface MyListingItem {
   latitude: number | null;
   longitude: number | null;
   status: ListingStatus;
+  boostTier?: BoostTier;
+  boostPriority?: number;
+  boostExpiresAt?: string | null;
   createdAt: string;
   updatedAt: string;
   images: ListingImage[];
@@ -78,6 +87,11 @@ export interface AssignedLeadItem {
   message: string | null;
   contactConsent: boolean;
   status: ContactRequestStatus;
+  financialReadiness?: FinancialReadiness | null;
+  urgencyLevel?: UrgencyLevel | null;
+  leadScore?: number;
+  leadRating?: LeadRating;
+  leadScoreBreakdown?: LeadScoreBreakdown | null;
   createdAt: string;
   updatedAt: string;
   buyer: AssignedLeadBuyer;
@@ -119,6 +133,9 @@ export interface ReceivedMlsShareListing {
   latitude?: number | null;
   longitude?: number | null;
   status: ListingStatus;
+  boostTier?: BoostTier;
+  boostPriority?: number;
+  boostExpiresAt?: string | null;
   createdAt: string;
   updatedAt: string;
   images: ListingImage[];
@@ -206,9 +223,30 @@ export interface UpdateContactRequestStatusInput {
   note?: string;
 }
 
+export interface ConsignmentRequestItem {
+  id: string;
+  ownerId: string;
+  assignedAgentId: string | null;
+  title: string;
+  propertyType: PropertyType;
+  transactionType: TransactionType;
+  expectedPriceVnd: string;
+  areaSqm: number;
+  province: string;
+  district: string;
+  ward: string | null;
+  notes: string | null;
+  status: ConsignmentStatus;
+  createdAt: string;
+  updatedAt: string;
+  owner?: { id: string; fullName: string; email: string; phone?: string | null };
+  assignedAgent?: { id: string; fullName: string; email: string; phone?: string | null } | null;
+}
+
 export type WorkspaceTabKey =
   | 'my-listings'
   | 'leads'
   | 'mls'
-  | 'inquiries';
+  | 'inquiries'
+  | 'consignments';
 

@@ -1,4 +1,10 @@
 import {
+  BoostTier,
+  ContractStatus,
+  EmploymentType,
+  FinancialReadiness,
+  LeadRating,
+  LeadScoreBreakdown,
   ListingStatus,
   PropertyType,
   TransactionType,
@@ -8,9 +14,24 @@ import {
   ContactRequestStatus,
   MlsSharePermission,
   PaginationMeta,
+  UrgencyLevel,
 } from './index';
 
-export type AdminTabKey = 'moderation' | 'requests' | 'users' | 'mls';
+export type AdminTabKey = 'moderation' | 'requests' | 'users' | 'mls' | 'consignments';
+
+export interface AgentContractItem {
+  id?: string;
+  agentId?: string;
+  contractCode: string;
+  employmentType: EmploymentType;
+  baseSalaryVnd: string;
+  commissionRate: number;
+  startDate: string;
+  endDate?: string | null;
+  status: ContractStatus;
+  createdAt?: string;
+  updatedAt?: string;
+}
 
 export interface AdminListingOwner {
   id: string;
@@ -48,6 +69,9 @@ export interface AdminListingItem {
   ward?: string | null;
   streetAddress?: string | null;
   status: ListingStatus;
+  boostTier?: BoostTier;
+  boostPriority?: number;
+  boostExpiresAt?: string | null;
   createdAt: string;
   updatedAt: string;
   owner: AdminListingOwner;
@@ -75,6 +99,7 @@ export interface AdminUserItem {
   isActive: boolean;
   createdAt: string;
   updatedAt: string;
+  agentContract?: AgentContractItem | null;
   _count?: {
     ownedListings: number;
     assignedRequests: number;
@@ -92,6 +117,7 @@ export interface AdminAgentOption {
   fullName: string;
   email: string;
   phone?: string | null;
+  agentContract?: AgentContractItem | null;
 }
 
 export interface RequestAssignmentHistoryItem {
@@ -116,6 +142,11 @@ export interface AdminContactRequestItem {
   message?: string | null;
   contactConsent: boolean;
   status: ContactRequestStatus;
+  financialReadiness?: FinancialReadiness | null;
+  urgencyLevel?: UrgencyLevel | null;
+  leadScore?: number;
+  leadRating?: LeadRating;
+  leadScoreBreakdown?: LeadScoreBreakdown | null;
   createdAt: string;
   updatedAt: string;
   buyer: {
