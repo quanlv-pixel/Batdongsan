@@ -18,6 +18,7 @@ interface CreateListingModalProps {
   isOpen: boolean;
   onClose: () => void;
   initialListing?: (MyListingItem | ReceivedMlsShareListing) | null;
+  prefillDraft?: Partial<CreateListingInput> | null;
   onSuccess: (newListing: MyListingItem) => void;
 }
 
@@ -54,36 +55,51 @@ export function CreateListingModal({
   isOpen,
   onClose,
   initialListing = null,
+  prefillDraft = null,
   onSuccess,
 }: CreateListingModalProps) {
   const dict = useDictionary();
   const isEditMode = Boolean(initialListing);
 
-  const [title, setTitle] = useState(initialListing?.title ?? '');
+  const [title, setTitle] = useState(
+    initialListing?.title ?? prefillDraft?.title ?? '',
+  );
   const [transactionType, setTransactionType] = useState<TransactionType>(
-    initialListing?.transactionType ?? 'FOR_SALE',
+    initialListing?.transactionType ?? prefillDraft?.transactionType ?? 'FOR_SALE',
   );
   const [rentalPeriod, setRentalPeriod] = useState<RentalPeriod>(
-    initialListing?.rentalPeriod ?? 'MONTH',
+    initialListing?.rentalPeriod ?? prefillDraft?.rentalPeriod ?? 'MONTH',
   );
   const [propertyType, setPropertyType] = useState<PropertyType>(
-    initialListing?.propertyType ?? 'APARTMENT',
+    initialListing?.propertyType ?? prefillDraft?.propertyType ?? 'APARTMENT',
   );
-  const [priceVnd, setPriceVnd] = useState(initialListing?.priceVnd ?? '');
+  const [priceVnd, setPriceVnd] = useState(
+    initialListing?.priceVnd ?? prefillDraft?.priceVnd ?? '',
+  );
   const [areaSqm, setAreaSqm] = useState(
-    initialListing?.areaSqm !== undefined ? String(initialListing.areaSqm) : '',
+    initialListing?.areaSqm !== undefined
+      ? String(initialListing.areaSqm)
+      : prefillDraft?.areaSqm !== undefined
+        ? String(prefillDraft.areaSqm)
+        : '',
   );
   const [province, setProvince] = useState(
-    initialListing?.province ?? 'TP. Hồ Chí Minh',
+    initialListing?.province ?? prefillDraft?.province ?? 'TP. Hồ Chí Minh',
   );
-  const [district, setDistrict] = useState(initialListing?.district ?? 'Quận 1');
+  const [district, setDistrict] = useState(
+    initialListing?.district ?? prefillDraft?.district ?? 'Quận 1',
+  );
   const [ward, setWard] = useState(
-    initialListing ? initialListing.ward ?? '' : 'Phường Bến Nghé',
+    initialListing
+      ? initialListing.ward ?? ''
+      : prefillDraft?.ward ?? 'Phường Bến Nghé',
   );
   const [streetAddress, setStreetAddress] = useState(
-    initialListing?.streetAddress ?? '',
+    initialListing?.streetAddress ?? prefillDraft?.streetAddress ?? '',
   );
-  const [description, setDescription] = useState(initialListing?.description ?? '');
+  const [description, setDescription] = useState(
+    initialListing?.description ?? prefillDraft?.description ?? '',
+  );
   const [imageUrl, setImageUrl] = useState('');
   const [showUrlInput, setShowUrlInput] = useState(false);
   const [photos, setPhotos] = useState<ListingPhotoItem[]>(() =>
