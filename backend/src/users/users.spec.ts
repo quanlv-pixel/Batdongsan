@@ -2,7 +2,12 @@ import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { UsersService } from './users.service.js';
 import { UsersController } from './users.controller.js';
-import { Role, RegistrationIntent } from '../generated/prisma/enums.js';
+import {
+  ContractStatus,
+  EmploymentType,
+  RegistrationIntent,
+  Role,
+} from '../generated/prisma/enums.js';
 
 describe('UsersModule Unit Tests', () => {
   let usersService: UsersService;
@@ -129,6 +134,22 @@ describe('UsersModule Unit Tests', () => {
           auditLogsStore.push(log);
           return log;
         }),
+      },
+      agentContract: {
+        findUnique: vi.fn(async ({ where }: any) => {
+          if (where.contractCode === 'HD-TAKEN') {
+            return { id: 'ctr_other', agentId: 'usr_other_agent' };
+          }
+          return null;
+        }),
+        upsert: vi.fn(async ({ where, create, update }: any) => ({
+          id: 'ctr_01',
+          agentId: where.agentId,
+          ...create,
+          ...update,
+          createdAt: new Date(),
+          updatedAt: new Date(),
+        })),
       },
       $transaction: vi.fn(async (cb: any) => {
         return cb(mockPrisma);
@@ -264,6 +285,44 @@ describe('UsersModule Unit Tests', () => {
         isActive: false,
       });
       expect(statusRes.isActive).toBe(false);
+    });
+  });
+
+  describe('upsertAgentContract', () => {
+    it('creates or updates an AgentContract for an AGENT user and rejects non-AGENT or missing user', async () => {
+      const res = await usersService.upsertAgentContract('usr_agent_01', 'usr_admin_01', {
+        contractCode: 'HD-2026-099',
+        employmentType: EmploymentType.FULL_TIME,
+        baseSalaryVnd: '15000000',
+        commissionRate: 2.5,
+        startDate: '2026-01-01T00:00:00.000Z',
+        endDate: '2027-01-01T00:00:00.000Z',
+        status: ContractStatus.ACTIVE,
+      });
+      expect(res.contractCode).toBe('HD-2026-099');
+      expect(res.baseSalaryVnd).toBe('15000000');
+
+      await expect(
+        usersService.upsertAgentContract('usr_buyer_01', 'usr_admin_01', {
+          contractCode: 'HD-2026-100',
+          employmentType: EmploymentType.PARTNER,
+          baseSalaryVnd: '0',
+          commissionRate: 3,
+          startDate: '2026-01-01T00:00:00.000Z',
+          status: ContractStatus.ACTIVE,
+        }),
+      ).rejects.toThrow(BadRequestException);
+
+      await expect(
+        usersService.upsertAgentContract('usr_missing', 'usr_admin_01', {
+          contractCode: 'HD-2026-101',
+          employmentType: EmploymentType.PARTNER,
+          baseSalaryVnd: '0',
+          commissionRate: 3,
+          startDate: '2026-01-01T00:00:00.000Z',
+          status: ContractStatus.ACTIVE,
+        }),
+      ).rejects.toThrow(NotFoundException);
     });
   });
 });

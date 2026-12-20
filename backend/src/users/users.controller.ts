@@ -13,6 +13,7 @@ import { UsersService } from './users.service.js';
 import { QueryUsersDto } from './dto/query-users.dto.js';
 import { UpdateUserRoleDto } from './dto/update-user-role.dto.js';
 import { UpdateUserStatusDto } from './dto/update-user-status.dto.js';
+import { UpsertAgentContractDto } from './dto/upsert-agent-contract.dto.js';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard.js';
 import { RolesGuard } from '../auth/guards/roles.guard.js';
 import { Roles } from '../auth/decorators/roles.decorator.js';
@@ -69,5 +70,19 @@ export class UsersController {
     @Body() dto: UpdateUserStatusDto,
   ) {
     return this.usersService.updateUserStatus(id, adminId, dto);
+  }
+
+  /**
+   * PATCH /api/admin/users/:id/contract
+   * Create or update an internal AgentContract for an AGENT user.
+   */
+  @Patch('users/:id/contract')
+  @HttpCode(HttpStatus.OK)
+  async upsertAgentContract(
+    @Param('id') id: string,
+    @CurrentUser('id') adminId: string,
+    @Body() dto: UpsertAgentContractDto,
+  ) {
+    return this.usersService.upsertAgentContract(id, adminId, dto);
   }
 }

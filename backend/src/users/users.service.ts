@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ConflictException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
@@ -7,6 +8,7 @@ import { PrismaService } from '../prisma/prisma.service.js';
 import { QueryUsersDto } from './dto/query-users.dto.js';
 import { UpdateUserRoleDto } from './dto/update-user-role.dto.js';
 import { UpdateUserStatusDto } from './dto/update-user-status.dto.js';
+import { UpsertAgentContractDto } from './dto/upsert-agent-contract.dto.js';
 import { Role } from '../generated/prisma/enums.js';
 
 @Injectable()
@@ -60,6 +62,21 @@ export class UsersService {
           isActive: true,
           createdAt: true,
           updatedAt: true,
+          agentContract: {
+            select: {
+              id: true,
+              agentId: true,
+              contractCode: true,
+              employmentType: true,
+              baseSalaryVnd: true,
+              commissionRate: true,
+              startDate: true,
+              endDate: true,
+              status: true,
+              createdAt: true,
+              updatedAt: true,
+            },
+          },
           _count: {
             select: {
               ownedListings: true,
@@ -72,7 +89,15 @@ export class UsersService {
     ]);
 
     return {
-      data: items,
+      data: items.map((u: any) => ({
+        ...u,
+        agentContract: u.agentContract
+          ? {
+              ...u.agentContract,
+              baseSalaryVnd: u.agentContract.baseSalaryVnd.toString(),
+            }
+          : null,
+      })),
       meta: {
         total,
         page,
@@ -87,7 +112,7 @@ export class UsersService {
    * Returns active users with AGENT role for assignment selector.
    */
   async getAgents() {
-    return this.prisma.user.findMany({
+    const agents = await this.prisma.user.findMany({
       where: {
         role: Role.AGENT,
         isActive: true,
@@ -97,11 +122,32 @@ export class UsersService {
         fullName: true,
         email: true,
         phone: true,
+        agentContract: {
+          select: {
+            id: true,
+            contractCode: true,
+            employmentType: true,
+            baseSalaryVnd: true,
+            commissionRate: true,
+            startDate: true,
+            endDate: true,
+            status: true,
+          },
+        },
       },
       orderBy: {
         fullName: 'asc',
       },
     });
+    return agents.map((a: any) => ({
+      ...a,
+      agentContract: a.agentContract
+        ? {
+            ...a.agentContract,
+            baseSalaryVnd: a.agentContract.baseSalaryVnd.toString(),
+          }
+        : null,
+    }));
   }
 
   /**
@@ -207,6 +253,91 @@ export class UsersService {
       });
 
       return updated;
+    });
+  }
+
+  /**
+   * PATCH /api/admin/users/:id/contract
+   * Creates or updates an AgentContract for an AGENT user.
+   */
+  async upsertAgentContract(
+    targetUserId: string,
+    callerId: string,
+    dto: UpsertAgentContractDto,
+  ) {
+    const target = await this.prisma.user.findUnique({
+      where: { id: targetUserId },
+      select: { id: true, role: true, email: true, fullName: true },
+    });
+
+    if (!target) {
+      throw new NotFoundException('User not found');
+    }
+
+    if (target.role !== Role.AGENT) {
+      throw new BadRequestException('Contracts can only be managed for AGENT users');
+    }
+
+    const trimmedCode = dto.contractCode.trim();
+    const baseSalaryVnd = BigInt(dto.baseSalaryVnd);
+
+    return this.prisma.$transaction(async (tx) => {
+      const codeOwner = await (tx as any).agentContract.findUnique({
+        where: { contractCode: trimmedCode },
+        select: { id: true, agentId: true },
+      });
+
+      if (codeOwner && codeOwner.agentId !== targetUserId) {
+        throw new ConflictException(`Contract code "${trimmedCode}" is already assigned to another agent`);
+      }
+
+      const startDate = new Date(dto.startDate);
+      const endDate = dto.endDate ? new Date(dto.endDate) : null;
+
+      const contract = await (tx as any).agentContract.upsert({
+        where: { agentId: targetUserId },
+        update: {
+          contractCode: trimmedCode,
+          employmentType: dto.employmentType,
+          baseSalaryVnd,
+          commissionRate: dto.commissionRate,
+          startDate,
+          endDate,
+          status: dto.status,
+        },
+        create: {
+          agentId: targetUserId,
+          contractCode: trimmedCode,
+          employmentType: dto.employmentType,
+          baseSalaryVnd,
+          commissionRate: dto.commissionRate,
+          startDate,
+          endDate,
+          status: dto.status,
+        },
+      });
+
+      if (typeof (tx as any).auditLog?.create === 'function') {
+        await (tx as any).auditLog.create({
+          data: {
+            actorId: callerId,
+            action: 'agent.contract.upsert',
+            entityType: 'AgentContract',
+            entityId: contract.id,
+            meta: {
+              agentId: targetUserId,
+              contractCode: trimmedCode,
+              employmentType: dto.employmentType,
+              status: dto.status,
+            },
+          },
+        });
+      }
+
+      return {
+        ...contract,
+        baseSalaryVnd: contract.baseSalaryVnd.toString(),
+      };
     });
   }
 }
