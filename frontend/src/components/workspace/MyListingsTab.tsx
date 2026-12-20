@@ -467,8 +467,8 @@ export function MyListingsTab({ userRole, locale: propLocale }: MyListingsTabPro
                       </Link>
                     )}
 
-                    {/* Share MLS Button for Approved Listings */}
-                    {item.status === 'APPROVED' && (userRole === 'AGENT' || userRole === 'OWNER') && (
+                    {/* Share MLS Button for Approved Listings (AGENT only) */}
+                    {item.status === 'APPROVED' && userRole === 'AGENT' && (
                       <button
                         type="button"
                         onClick={() => {
@@ -604,8 +604,8 @@ export function MyListingsTab({ userRole, locale: propLocale }: MyListingsTabPro
         />
       )}
 
-      {/* Grant MLS Share Modal */}
-      {isShareModalOpen && (
+      {/* Grant MLS Share Modal (AGENT only) */}
+      {userRole === 'AGENT' && isShareModalOpen && (
         <GrantMlsModal
           isOpen={isShareModalOpen}
           onClose={() => {
