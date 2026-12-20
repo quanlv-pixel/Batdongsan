@@ -1,6 +1,6 @@
-import { IsBoolean, IsEnum, IsInt, IsOptional, IsString, Max, Min } from 'class-validator';
+import { IsBoolean, IsEnum, IsIn, IsInt, IsOptional, IsString, Max, Min } from 'class-validator';
 import { Transform, Type } from 'class-transformer';
-import { ContactRequestStatus } from '../../generated/prisma/enums.js';
+import { ContactRequestStatus, LeadRating } from '../../generated/prisma/enums.js';
 
 export class QueryContactRequestsDto {
   @IsOptional()
@@ -19,6 +19,14 @@ export class QueryContactRequestsDto {
   @IsOptional()
   @IsEnum(ContactRequestStatus)
   status?: ContactRequestStatus;
+
+  @IsOptional()
+  @IsEnum(LeadRating)
+  leadRating?: LeadRating;
+
+  @IsOptional()
+  @IsIn(['newest', 'score'])
+  sortBy?: 'newest' | 'score';
 
   @IsOptional()
   @IsString()

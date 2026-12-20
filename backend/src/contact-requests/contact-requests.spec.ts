@@ -7,15 +7,18 @@ import {
 } from '@nestjs/common';
 import { validate } from 'class-validator';
 import { plainToInstance } from 'class-transformer';
-import { ContactRequestsService } from './contact-requests.service.js';
+import { ContactRequestsService, calculateLeadScore } from './contact-requests.service.js';
 import { CreateContactRequestDto } from './dto/create-contact-request.dto.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import {
   ContactRequestStatus,
+  FinancialReadiness,
+  LeadRating,
   ListingStatus,
   PropertyType,
   Role,
   TransactionType,
+  UrgencyLevel,
 } from '../generated/prisma/enums.js';
 
 describe('ContactRequestsService Unit Tests (Phase 2D-2)', () => {
@@ -1213,6 +1216,60 @@ describe('ContactRequestsService Unit Tests (Phase 2D-2)', () => {
         { status: ContactRequestStatus.COMPLETED },
       );
       expect(completeRes.status).toBe(ContactRequestStatus.COMPLETED);
+    });
+  });
+
+  describe('Lead Scoring (Phương án B — Doanh nghiệp nội bộ)', () => {
+    it('computes S, A, B, and C ratings accurately from weighted factors', () => {
+      const sRes = calculateLeadScore({
+        financialReadiness: FinancialReadiness.CASH_READY,
+        urgencyLevel: UrgencyLevel.WITHIN_30_DAYS,
+        hasEmail: true,
+        hasPhone: true,
+        savedListingsCount: 4,
+        priorRequestsCount: 2,
+        messageLength: 50,
+      });
+      expect(sRes.leadRating).toBe(LeadRating.S);
+      expect(sRes.leadScore).toBeGreaterThanOrEqual(85);
+
+      const aRes = calculateLeadScore({
+        financialReadiness: FinancialReadiness.PRE_APPROVED_LOAN,
+        urgencyLevel: UrgencyLevel.ONE_TO_THREE_MONTHS,
+        hasEmail: true,
+        hasPhone: true,
+        savedListingsCount: 2,
+        priorRequestsCount: 1,
+        messageLength: 30,
+      });
+      expect(aRes.leadRating).toBe(LeadRating.A);
+      expect(aRes.leadScore).toBeGreaterThanOrEqual(70);
+      expect(aRes.leadScore).toBeLessThan(85);
+
+      const bRes = calculateLeadScore({
+        financialReadiness: FinancialReadiness.EXPLORING_LOAN,
+        urgencyLevel: UrgencyLevel.ONE_TO_THREE_MONTHS,
+        hasEmail: true,
+        hasPhone: false,
+        savedListingsCount: 1,
+        priorRequestsCount: 0,
+        messageLength: 25,
+      });
+      expect(bRes.leadRating).toBe(LeadRating.B);
+      expect(bRes.leadScore).toBeGreaterThanOrEqual(50);
+      expect(bRes.leadScore).toBeLessThan(70);
+
+      const cRes = calculateLeadScore({
+        financialReadiness: FinancialReadiness.UNKNOWN,
+        urgencyLevel: UrgencyLevel.BROWSING,
+        hasEmail: true,
+        hasPhone: false,
+        savedListingsCount: 0,
+        priorRequestsCount: 0,
+        messageLength: 0,
+      });
+      expect(cRes.leadRating).toBe(LeadRating.C);
+      expect(cRes.leadScore).toBeLessThan(50);
     });
   });
 });

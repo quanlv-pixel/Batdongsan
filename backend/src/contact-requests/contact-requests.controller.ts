@@ -17,6 +17,11 @@ import { AssignAgentDto } from './dto/assign-agent.dto.js';
 import { ReassignAgentDto } from './dto/reassign-agent.dto.js';
 import { ReopenContactRequestDto } from './dto/reopen-contact-request.dto.js';
 import { QueryContactRequestsDto } from './dto/query-contact-requests.dto.js';
+import {
+  AssignConsignmentDto,
+  CreateConsignmentDto,
+  UpdateConsignmentStatusDto,
+} from './dto/consignment.dto.js';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard.js';
 import { RolesGuard } from '../auth/guards/roles.guard.js';
 import { Roles } from '../auth/decorators/roles.decorator.js';
@@ -93,6 +98,84 @@ export class ContactRequestsController {
   @Roles(Role.ADMIN)
   async getAllRequests(@Query() query: QueryContactRequestsDto) {
     return this.contactRequestsService.getAllRequests(query);
+  }
+
+  /**
+   * POST /api/contact-requests/consignments
+   * OWNER delegates property listing/sale to an agent (auto-assigned via selectCandidateAgent).
+   */
+  @Post('consignments')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(Role.OWNER)
+  @HttpCode(HttpStatus.CREATED)
+  async createConsignment(
+    @CurrentUser('id') ownerId: string,
+    @Body() dto: CreateConsignmentDto,
+  ) {
+    return this.contactRequestsService.createConsignment(ownerId, dto);
+  }
+
+  /**
+   * GET /api/contact-requests/consignments/mine
+   * OWNER views their submitted consignment requests.
+   */
+  @Get('consignments/mine')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(Role.OWNER)
+  async getMyConsignments(@CurrentUser('id') ownerId: string) {
+    return this.contactRequestsService.getMyConsignments(ownerId);
+  }
+
+  /**
+   * GET /api/contact-requests/consignments/assigned
+   * AGENT views consignments assigned to them.
+   */
+  @Get('consignments/assigned')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(Role.AGENT)
+  async getAssignedConsignments(@CurrentUser('id') agentId: string) {
+    return this.contactRequestsService.getAssignedConsignments(agentId);
+  }
+
+  /**
+   * GET /api/contact-requests/consignments/admin
+   * ADMIN views all consignment requests.
+   */
+  @Get('consignments/admin')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(Role.ADMIN)
+  async getAdminConsignments() {
+    return this.contactRequestsService.getAdminConsignments();
+  }
+
+  /**
+   * PATCH /api/contact-requests/consignments/:id/assign
+   * ADMIN assigns or reassigns an active AGENT to a consignment.
+   */
+  @Patch('consignments/:id/assign')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(Role.ADMIN)
+  async assignConsignment(
+    @Param('id') id: string,
+    @CurrentUser('id') adminId: string,
+    @Body() dto: AssignConsignmentDto,
+  ) {
+    return this.contactRequestsService.assignConsignment(id, adminId, dto);
+  }
+
+  /**
+   * PATCH /api/contact-requests/consignments/:id/status
+   * Assigned AGENT, owning OWNER, or ADMIN updates consignment status.
+   */
+  @Patch('consignments/:id/status')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(Role.OWNER, Role.AGENT, Role.ADMIN)
+  async updateConsignmentStatus(
+    @Param('id') id: string,
+    @CurrentUser() caller: { id: string; role: Role },
+    @Body() dto: UpdateConsignmentStatusDto,
+  ) {
+    return this.contactRequestsService.updateConsignmentStatus(id, caller, dto);
   }
 
   /**
