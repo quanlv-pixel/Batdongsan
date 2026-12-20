@@ -2,6 +2,7 @@ import crypto from 'node:crypto';
 import tls from 'node:tls';
 import {
   BadRequestException,
+  ConflictException,
   Injectable,
   NotFoundException,
   ServiceUnavailableException,
@@ -41,8 +42,6 @@ export class AuthService {
   async register(dto: RegisterDto) {
     const normalizedEmail = dto.email.toLowerCase().trim();
 
-    const passwordHash = await bcrypt.hash(dto.password, 10);
-
     const registrationIntent = dto.registrationIntent ?? RegistrationIntent.BUYER;
 
     // Assign initial role based on self-selected registrationIntent (BUYER/OWNER/AGENT).
@@ -60,6 +59,22 @@ export class AuthService {
         assignedRole = Role.BUYER;
         break;
     }
+
+    const existingSameRole = await this.prisma.user.findFirst({
+      where: {
+        email: normalizedEmail,
+        role: assignedRole,
+      },
+      select: { id: true },
+    });
+
+    if (existingSameRole) {
+      throw new ConflictException(
+        `Email này đã được đăng ký với vai trò ${assignedRole}. Vui lòng đăng nhập hoặc chọn vai trò khác.`,
+      );
+    }
+
+    const passwordHash = await bcrypt.hash(dto.password, 10);
 
     const user = await this.prisma.user.create({
       data: {

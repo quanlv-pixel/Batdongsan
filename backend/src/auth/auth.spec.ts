@@ -59,6 +59,15 @@ describe('AuthModule Unit Tests', () => {
         if (!found) return null;
         return projectUser(found, select);
       }),
+      findFirst: vi.fn(async ({ where, select }: { where?: { email?: string; role?: Role; id?: string }; select?: Record<string, boolean> }) => {
+        for (const u of usersStore.values()) {
+          if (where?.id && u.id !== where.id) continue;
+          if (where?.email && u.email !== where.email.toLowerCase().trim()) continue;
+          if (where?.role && u.role !== where.role) continue;
+          return projectUser(u, select);
+        }
+        return null;
+      }),
       findMany: vi.fn(async ({ where, select }: { where?: { email?: string; isActive?: boolean; id?: string }; select?: Record<string, boolean> }) => {
         const results: any[] = [];
         for (const u of usersStore.values()) {
@@ -245,6 +254,24 @@ describe('AuthModule Unit Tests', () => {
       expect(second.phone).toBeNull();
       expect(first.role).toBe(Role.BUYER);
       expect(second.role).toBe(Role.AGENT);
+    });
+
+    it('should reject duplicate registration with the same email and same role (ConflictException)', async () => {
+      await authService.register({
+        email: 'dup_role@gmail.com',
+        password: 'Password123!',
+        fullName: 'Người Mua 1',
+        registrationIntent: RegistrationIntent.BUYER,
+      });
+
+      await expect(
+        authService.register({
+          email: 'DUP_ROLE@gmail.com',
+          password: 'Password456!',
+          fullName: 'Người Mua 2',
+          registrationIntent: RegistrationIntent.BUYER,
+        }),
+      ).rejects.toThrow(/BUYER/);
     });
   });
 
