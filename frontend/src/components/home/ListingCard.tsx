@@ -106,11 +106,29 @@ export function ListingCard({
           </div>
         )}
 
-        {/* Truthful Transaction & Property Type Badge */}
-        <div className="absolute top-3 left-3 flex gap-1.5">
+        {/* Truthful Transaction & Property Type Badge + VIP/Featured Boost */}
+        <div className="absolute top-3 left-3 flex flex-wrap gap-1.5">
           <span className="bg-[#0F766E]/95 backdrop-blur-sm text-white text-xs font-semibold px-2.5 py-1 rounded-full shadow-sm">
             {transactionBadge}
           </span>
+          {(listing.boostTier === 'DIAMOND' || listing.boostPriority === 2) && (
+            <span
+              data-testid="boost-badge-vip"
+              className="inline-flex items-center gap-1 bg-amber-500 text-white text-xs font-bold px-2.5 py-1 rounded-full shadow-sm"
+            >
+              <span className="material-symbols-outlined text-xs">workspace_premium</span>
+              <span>VIP</span>
+            </span>
+          )}
+          {(listing.boostTier === 'SILVER' || listing.boostPriority === 1) && (
+            <span
+              data-testid="boost-badge-featured"
+              className="inline-flex items-center gap-1 bg-indigo-600 text-white text-xs font-semibold px-2.5 py-1 rounded-full shadow-sm"
+            >
+              <span className="material-symbols-outlined text-xs">bolt</span>
+              <span>{locale === 'en' ? 'Featured' : 'Nổi bật'}</span>
+            </span>
+          )}
         </div>
 
         {/* Save Listing Heart Button */}

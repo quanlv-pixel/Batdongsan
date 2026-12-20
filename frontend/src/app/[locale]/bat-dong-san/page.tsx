@@ -3,14 +3,13 @@ import Link from 'next/link';
 import { setRequestLocale } from 'next-intl/server';
 import { Navbar } from '@/components/common/Navbar';
 import { Footer } from '@/components/common/Footer';
-import { ListingCard } from '@/components/home/ListingCard';
 import { SearchQuickBar } from '@/components/search/SearchQuickBar';
 import { SearchFilterSidebar } from '@/components/search/SearchFilterSidebar';
 import { MobileFilterDrawer } from '@/components/search/MobileFilterDrawer';
 import { SearchResultsHeader } from '@/components/search/SearchResultsHeader';
 import { SearchEmptyState } from '@/components/search/SearchEmptyState';
 import { SearchErrorState } from '@/components/search/SearchErrorState';
-import { SearchPagination } from '@/components/search/SearchPagination';
+import { SearchResultsListClient } from '@/components/search/SearchResultsListClient';
 import { fetchPublicListings } from '@/lib/public-listings';
 import { parseListingsSearchParams } from '@/lib/formatters';
 import { getDictionary } from '@/i18n/dictionaries';
@@ -116,27 +115,14 @@ export function SearchResultsView({
             ) : listings.length === 0 ? (
               <SearchEmptyState />
             ) : (
-              <>
-                <div
-                  data-testid="search-results-list"
-                  className="space-y-4"
-                >
-                  {listings.map((item, idx) => (
-                    <ListingCard
-                      key={item.id}
-                      listing={item}
-                      variant="horizontal"
-                      priority={idx === 0}
-                    />
-                  ))}
-                </div>
-
-                <SearchPagination
-                  page={page}
-                  totalPages={totalPages}
-                  currentQuery={query}
-                />
-              </>
+              <SearchResultsListClient
+                listings={listings}
+                page={page}
+                total={total}
+                totalPages={totalPages}
+                currentQuery={query}
+                locale={locale}
+              />
             )}
           </section>
         </div>

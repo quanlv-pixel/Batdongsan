@@ -637,5 +637,34 @@ describe('Phase 2E-2B: Public Property Search Results Tests', () => {
       expect(pushedUrl).toContain('minPrice=1234000000');
       expect(pushedUrl).toContain('maxPrice=4567000000');
     });
+
+    it('gates guests after 8 listings and displays VIP/Featured boost badges', () => {
+      const manyListings: PublicListingSummary[] = Array.from({ length: 10 }, (_, idx) => ({
+        ...sampleListing,
+        id: `listing_gate_${idx + 1}`,
+        title: `BĐS mẫu số ${idx + 1}`,
+        boostTier: idx === 0 ? 'DIAMOND' : idx === 1 ? 'SILVER' : 'FREE',
+        boostPriority: idx === 0 ? 2 : idx === 1 ? 1 : 0,
+      }));
+
+      render(
+        <AppLocaleProvider locale="vi" messages={getDictionary('vi')} prefixEnabled={true}>
+          <SearchResultsView
+            query={{ page: 1, limit: 10 }}
+            response={{
+              data: manyListings,
+              meta: { total: 100, page: 1, limit: 10, totalPages: 10 },
+            }}
+            errorMessage={null}
+            locale="vi"
+          />
+        </AppLocaleProvider>,
+      );
+
+      expect(screen.getByTestId('boost-badge-vip')).toBeDefined();
+      expect(screen.getByTestId('boost-badge-featured')).toBeDefined();
+      expect(screen.getByTestId('guest-search-gate')).toBeDefined();
+      expect(screen.getByText(/Đăng nhập miễn phí để xem toàn bộ 100\+ bất động sản/i)).toBeDefined();
+    });
   });
 });
