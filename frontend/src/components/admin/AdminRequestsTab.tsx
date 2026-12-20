@@ -6,7 +6,10 @@ import { apiClient, ApiClientError } from '@/lib/api-client';
 import {
   AdminContactRequestItem,
   AdminAgentOption,
+  FinancialReadiness,
+  LeadRating,
   RequestAssignmentHistoryItem,
+  UrgencyLevel,
 } from '@/types';
 
 interface AdminRequestsTabProps {
@@ -16,6 +19,8 @@ interface AdminRequestsTabProps {
 export function AdminRequestsTab({ locale }: AdminRequestsTabProps) {
   const t = useTranslations('AdminPortal.requests');
   const [statusFilter, setStatusFilter] = useState<string>('ALL');
+  const [leadRatingFilter, setLeadRatingFilter] = useState<'ALL' | LeadRating>('ALL');
+  const [sortBy, setSortBy] = useState<'score' | 'newest'>('score');
   const [unassignedOnly, setUnassignedOnly] = useState<boolean>(false);
   const [refreshKey, setRefreshKey] = useState<number>(0);
   const [requests, setRequests] = useState<AdminContactRequestItem[]>([]);
@@ -69,6 +74,8 @@ export function AdminRequestsTab({ locale }: AdminRequestsTabProps) {
       try {
         const res = await apiClient.getAdminContactRequests({
           status: statusFilter === 'ALL' ? undefined : statusFilter,
+          leadRating: leadRatingFilter === 'ALL' ? undefined : leadRatingFilter,
+          sortBy,
           unassigned: unassignedOnly ? true : undefined,
           limit: 50,
         });
@@ -92,7 +99,7 @@ export function AdminRequestsTab({ locale }: AdminRequestsTabProps) {
     return () => {
       ignore = true;
     };
-  }, [statusFilter, unassignedOnly, refreshKey, locale]);
+  }, [statusFilter, leadRatingFilter, sortBy, unassignedOnly, refreshKey, locale]);
 
   // Silent background sync with shared database (focus, tab visible, and 15s polling)
   useEffect(() => {
@@ -238,6 +245,49 @@ export function AdminRequestsTab({ locale }: AdminRequestsTabProps) {
     }
   };
 
+  const getLeadRatingBadge = (rating?: LeadRating, score?: number) => {
+    if (!rating && score === undefined) return null;
+    const resolvedRating: LeadRating = rating ?? 'C';
+    const styles: Record<LeadRating, string> = {
+      S: 'bg-rose-100 text-rose-800 border-rose-300',
+      A: 'bg-amber-100 text-amber-800 border-amber-300',
+      B: 'bg-sky-100 text-sky-800 border-sky-300',
+      C: 'bg-neutral-100 text-neutral-700 border-neutral-300',
+    };
+    const tierLabel = locale === 'vi' ? 'Hạng' : 'Tier';
+    return (
+      <span
+        data-testid={`lead-rating-badge-${resolvedRating}`}
+        className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold border ${styles[resolvedRating]}`}
+      >
+        {tierLabel} {resolvedRating}
+        {score !== undefined ? ` · ${score}/100` : ''}
+      </span>
+    );
+  };
+
+  const getFinancialLabel = (value?: FinancialReadiness | null) => {
+    if (!value) return null;
+    const map: Record<FinancialReadiness, string> = {
+      CASH_READY: locale === 'vi' ? 'Tiền mặt sẵn có' : 'Cash ready',
+      PRE_APPROVED_LOAN: locale === 'vi' ? 'Đã duyệt vay' : 'Pre-approved loan',
+      EXPLORING_LOAN: locale === 'vi' ? 'Tìm hiểu vay' : 'Exploring loan',
+      UNKNOWN: locale === 'vi' ? 'Chưa xác định' : 'Unknown',
+    };
+    return map[value] ?? null;
+  };
+
+  const getUrgencyLabel = (value?: UrgencyLevel | null) => {
+    if (!value) return null;
+    const map: Record<UrgencyLevel, string> = {
+      WITHIN_30_DAYS: locale === 'vi' ? 'Trong 30 ngày' : 'Within 30 days',
+      ONE_TO_THREE_MONTHS: locale === 'vi' ? '1–3 tháng' : '1–3 months',
+      THREE_TO_SIX_MONTHS: locale === 'vi' ? '3–6 tháng' : '3–6 months',
+      BROWSING: locale === 'vi' ? 'Tham khảo' : 'Browsing',
+    };
+    return map[value] ?? null;
+  };
+
   const getStatusBadge = (status: string) => {
     switch (status) {
       case 'NEW':
@@ -300,19 +350,50 @@ export function AdminRequestsTab({ locale }: AdminRequestsTabProps) {
             ))}
           </div>
 
-          <label className="flex items-center gap-2 cursor-pointer text-xs font-medium text-neutral-700">
-            <input
-              type="checkbox"
-              data-testid="filter-unassigned"
-              checked={unassignedOnly}
+          <div className="flex flex-wrap items-center gap-3">
+            <select
+              data-testid="filter-lead-rating"
+              value={leadRatingFilter}
               onChange={(e) => {
                 setIsLoading(true);
-                setUnassignedOnly(e.target.checked);
+                setLeadRatingFilter(e.target.value as 'ALL' | LeadRating);
               }}
-              className="rounded text-primary-600 focus:ring-primary-500 w-4 h-4"
-            />
-            <span>{t('filterUnassigned')}</span>
-          </label>
+              className="text-xs px-2.5 py-1.5 border border-neutral-300 rounded-lg bg-white text-neutral-700 focus:outline-none focus:ring-2 focus:ring-primary-500"
+            >
+              <option value="ALL">{locale === 'vi' ? 'Tất cả hạng' : 'All tiers'}</option>
+              <option value="S">{locale === 'vi' ? 'Hạng S (≥85)' : 'Tier S (≥85)'}</option>
+              <option value="A">{locale === 'vi' ? 'Hạng A (65–84)' : 'Tier A (65–84)'}</option>
+              <option value="B">{locale === 'vi' ? 'Hạng B (40–64)' : 'Tier B (40–64)'}</option>
+              <option value="C">{locale === 'vi' ? 'Hạng C (<40)' : 'Tier C (<40)'}</option>
+            </select>
+
+            <select
+              data-testid="sort-lead-by"
+              value={sortBy}
+              onChange={(e) => {
+                setIsLoading(true);
+                setSortBy(e.target.value as 'score' | 'newest');
+              }}
+              className="text-xs px-2.5 py-1.5 border border-neutral-300 rounded-lg bg-white text-neutral-700 focus:outline-none focus:ring-2 focus:ring-primary-500"
+            >
+              <option value="score">{locale === 'vi' ? 'Điểm cao nhất' : 'Highest score'}</option>
+              <option value="newest">{locale === 'vi' ? 'Mới nhất' : 'Newest'}</option>
+            </select>
+
+            <label className="flex items-center gap-2 cursor-pointer text-xs font-medium text-neutral-700">
+              <input
+                type="checkbox"
+                data-testid="filter-unassigned"
+                checked={unassignedOnly}
+                onChange={(e) => {
+                  setIsLoading(true);
+                  setUnassignedOnly(e.target.checked);
+                }}
+                className="rounded text-primary-600 focus:ring-primary-500 w-4 h-4"
+              />
+              <span>{t('filterUnassigned')}</span>
+            </label>
+          </div>
         </div>
       </div>
 
@@ -352,6 +433,7 @@ export function AdminRequestsTab({ locale }: AdminRequestsTabProps) {
               <thead>
                 <tr className="bg-neutral-50 border-b border-neutral-200 text-neutral-600 font-semibold">
                   <th className="p-3.5">{t('buyerLabel')}</th>
+                  <th className="p-3.5">{locale === 'vi' ? 'Tiềm năng' : 'Lead Score'}</th>
                   <th className="p-3.5">{t('listingLabel')}</th>
                   <th className="p-3.5">{t('assignedTo')}</th>
                   <th className="p-3.5">{t('status')}</th>
@@ -377,6 +459,28 @@ export function AdminRequestsTab({ locale }: AdminRequestsTabProps) {
                             &ldquo;{req.message}&rdquo;
                           </div>
                         )}
+                      </td>
+
+                      <td className="p-3.5 whitespace-nowrap">
+                        <div className="flex flex-col items-start gap-1">
+                          {getLeadRatingBadge(req.leadRating, req.leadScore) ?? (
+                            <span className="text-neutral-400">—</span>
+                          )}
+                          {(req.financialReadiness || req.urgencyLevel) && (
+                            <div className="flex flex-wrap gap-1 max-w-[190px]">
+                              {req.financialReadiness && (
+                                <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                  {getFinancialLabel(req.financialReadiness)}
+                                </span>
+                              )}
+                              {req.urgencyLevel && (
+                                <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-indigo-50 text-indigo-700 border border-indigo-200">
+                                  {getUrgencyLabel(req.urgencyLevel)}
+                                </span>
+                              )}
+                            </div>
+                          )}
+                        </div>
                       </td>
 
                       <td className="p-3.5">
