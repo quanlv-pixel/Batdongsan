@@ -20,7 +20,7 @@
     "enShort": "EN"
   },
   "Navbar": {
-    "brandName": "Batdongsan",
+    "brandName": "Zhome",
     "brandSubtitle": "Hệ thống thông tin",
     "mainNavAriaLabel": "Điều hướng chính",
     "home": "Trang chủ",
@@ -42,7 +42,7 @@
     "admin": "Quản trị"
   },
   "Footer": {
-    "brandName": "Batdongsan",
+    "brandName": "Zhome",
     "description": "Nền tảng tìm kiếm và quản lý bất động sản trực tuyến tiện lợi, an tâm. Cầu nối thị trường minh bạch tích hợp mô-đun chia sẻ nội bộ (MLS).",
     "exploreHeading": "Khám phá bất động sản",
     "forSaleLink": "Bất động sản Mua bán",
