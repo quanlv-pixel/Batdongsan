@@ -1420,6 +1420,273 @@ async function main() {
     });
   }
 
+  // ─────────────────────────────────────────────────────────────
+  // 7. Seed Agent Contracts (Hợp đồng môi giới nội bộ)
+  // ─────────────────────────────────────────────────────────────
+  console.log("- Upserting AgentContract records...");
+  const contractSeeds = [
+    {
+      id: "seed_contract_agent_a",
+      agentId: agentAUser.id,
+      contractCode: "HD-2026-001",
+      employmentType: "FULL_TIME" as const,
+      baseSalaryVnd: 12_000_000n,
+      commissionRate: 2.5,
+      startDate: new Date("2026-01-01T00:00:00.000Z"),
+      endDate: new Date("2027-01-01T00:00:00.000Z"),
+      status: "ACTIVE" as const,
+    },
+    {
+      id: "seed_contract_agent_b",
+      agentId: agentBUser.id,
+      contractCode: "HD-2026-002",
+      employmentType: "PARTNER" as const,
+      baseSalaryVnd: 0n,
+      commissionRate: 3.0,
+      startDate: new Date("2026-02-01T00:00:00.000Z"),
+      endDate: new Date("2027-02-01T00:00:00.000Z"),
+      status: "ACTIVE" as const,
+    },
+  ];
+  for (const contract of contractSeeds) {
+    await prisma.agentContract.upsert({
+      where: { agentId: contract.agentId },
+      update: {
+        contractCode: contract.contractCode,
+        employmentType: contract.employmentType,
+        baseSalaryVnd: contract.baseSalaryVnd,
+        commissionRate: contract.commissionRate,
+        startDate: contract.startDate,
+        endDate: contract.endDate,
+        status: contract.status,
+      },
+      create: contract,
+    });
+  }
+
+  // ─────────────────────────────────────────────────────────────
+  // 8. Seed Bulk Approved Listings (scale to 100+ public listings)
+  // ─────────────────────────────────────────────────────────────
+  console.log("- Upserting 80 bulk APPROVED listings (with VIP/Silver/Free boost tiers)...");
+  const bulkLocations = [
+    { province: "TP. Hồ Chí Minh", district: "Quận 1", ward: "Phường Bến Nghé" },
+    { province: "TP. Hồ Chí Minh", district: "TP. Thủ Đức", ward: "Phường Thảo Điền" },
+    { province: "TP. Hồ Chí Minh", district: "Quận 7", ward: "Phường Tân Phú" },
+    { province: "Hà Nội", district: "Quận Cầu Giấy", ward: "Phường Dịch Vọng" },
+    { province: "Hà Nội", district: "Quận Tây Hồ", ward: "Phường Quảng An" },
+    { province: "Đà Nẵng", district: "Quận Hải Châu", ward: "Phường Thạch Thang" },
+    { province: "Đà Nẵng", district: "Quận Sơn Trà", ward: "Phường Phước Mỹ" },
+    { province: "Hải Phòng", district: "Quận Hồng Bàng", ward: "Phường Hoàng Văn Thụ" },
+    { province: "Cần Thơ", district: "Quận Ninh Kiều", ward: "Phường An Khánh" },
+    { province: "Khánh Hòa", district: "TP. Nha Trang", ward: "Phường Lộc Thọ" },
+    { province: "Bình Dương", district: "TP. Thủ Dầu Một", ward: "Phường Phú Cường" },
+    { province: "Đồng Nai", district: "TP. Biên Hòa", ward: "Phường Thống Nhất" },
+  ];
+  const bulkPropertyTypes = ["APARTMENT", "HOUSE", "VILLA", "LAND", "COMMERCIAL", "OTHER"] as const;
+  const bulkImages = [
+    "https://images.unsplash.com/photo-1560448204-e02f11c3d0e2?auto=format&fit=crop&w=1000&q=80",
+    "https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1000&q=80",
+    "https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?auto=format&fit=crop&w=1000&q=80",
+    "https://images.unsplash.com/photo-1512917774080-9991f1c4c750?auto=format&fit=crop&w=1000&q=80",
+    "https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&fit=crop&w=1000&q=80",
+    "https://images.unsplash.com/photo-1500382017468-9049fed747ef?auto=format&fit=crop&w=1000&q=80",
+    "https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?auto=format&fit=crop&w=1000&q=80",
+    "https://images.unsplash.com/photo-1613490493576-7fde63acd811?auto=format&fit=crop&w=1000&q=80",
+  ];
+  const bulkTypeLabels: Record<string, string> = {
+    APARTMENT: "Căn hộ cao cấp",
+    HOUSE: "Nhà phố hiện đại",
+    VILLA: "Biệt thự sân vườn",
+    LAND: "Đất nền sổ đỏ",
+    COMMERCIAL: "Mặt bằng thương mại",
+    OTHER: "Bất động sản đa năng",
+  };
+  const nowMs = Date.now();
+  const diamondExpires = new Date(nowMs + 15 * 24 * 60 * 60 * 1000);
+  const silverExpires = new Date(nowMs + 7 * 24 * 60 * 60 * 1000);
+  const bulkOwners = [ownerUser.id, owner2User.id, agentAUser.id, agentBUser.id];
+
+  for (let i = 1; i <= 80; i++) {
+    const idx = String(i).padStart(3, "0");
+    const id = `seed_listing_bulk_${idx}`;
+    const loc = bulkLocations[(i - 1) % bulkLocations.length];
+    const propertyType = bulkPropertyTypes[(i - 1) % bulkPropertyTypes.length];
+    const isRent = i % 3 === 0;
+    const transactionType = isRent ? ("FOR_RENT" as const) : ("FOR_SALE" as const);
+    const rentalPeriod = isRent
+      ? (["MONTH", "QUARTER", "YEAR"] as const)[i % 3]
+      : null;
+    const areaSqm = 45 + ((i * 11) % 240);
+    const basePrice = isRent
+      ? BigInt((10 + (i % 45)) * 1_000_000)
+      : BigInt((20 + (i % 180)) * 100_000_000);
+
+    const boostTier =
+      i <= 6 ? ("DIAMOND" as const) : i <= 18 ? ("SILVER" as const) : ("FREE" as const);
+    const boostPriority = i <= 6 ? 2 : i <= 18 ? 1 : 0;
+    const boostExpiresAt =
+      i <= 6 ? diamondExpires : i <= 18 ? silverExpires : null;
+
+    const ownerId = bulkOwners[(i - 1) % bulkOwners.length];
+    const title = `${bulkTypeLabels[propertyType]} ${loc.district} #${idx} ${isRent ? "cho thuê" : "chính chủ"}`;
+    const description = `Tin bất động sản mẫu #${idx} tại ${loc.ward}, ${loc.district}, ${loc.province}. Diện tích sử dụng ${areaSqm}m2, pháp lý minh bạch, giao thông thuận tiện, phù hợp an cư hoặc đầu tư lâu dài.`;
+    const imgUrl = bulkImages[(i - 1) % bulkImages.length];
+
+    await prisma.listing.upsert({
+      where: { id },
+      update: {
+        boostTier,
+        boostPriority,
+        boostExpiresAt,
+      },
+      create: {
+        id,
+        title,
+        description,
+        propertyType,
+        transactionType,
+        priceVnd: basePrice,
+        rentalPeriod,
+        areaSqm,
+        province: loc.province,
+        district: loc.district,
+        ward: loc.ward,
+        streetAddress: `Số ${10 + i} Đường Trung Tâm`,
+        status: "APPROVED",
+        boostTier,
+        boostPriority,
+        boostExpiresAt,
+        ownerId,
+        createdAt: new Date(nowMs - i * 3_600_000),
+      },
+    });
+
+    await prisma.listingImage.upsert({
+      where: { id: `${id}_img_1` },
+      update: { url: imgUrl, order: 0 },
+      create: {
+        id: `${id}_img_1`,
+        listingId: id,
+        url: imgUrl,
+        order: 0,
+      },
+    });
+  }
+
+  // ─────────────────────────────────────────────────────────────
+  // 9. Seed Sample Consignment Requests (Ký gửi bán hộ)
+  // ─────────────────────────────────────────────────────────────
+  console.log("- Upserting sample ConsignmentRequest records...");
+  const consignmentSeeds = [
+    {
+      id: "seed_consignment_01",
+      ownerId: ownerUser.id,
+      assignedAgentId: null,
+      title: "Nhà phố 3 tầng gần biển Mỹ Khê cần môi giới bán hộ",
+      propertyType: "HOUSE" as const,
+      transactionType: "FOR_SALE" as const,
+      expectedPriceVnd: 8_900_000_000n,
+      areaSqm: 95,
+      province: "Đà Nẵng",
+      district: "Quận Sơn Trà",
+      ward: "Phường Phước Mỹ",
+      notes: "Sổ hồng chính chủ, muốn ký gửi độc quyền 2 tháng.",
+      status: "NEW" as const,
+    },
+    {
+      id: "seed_consignment_02",
+      ownerId: ownerUser.id,
+      assignedAgentId: agentAUser.id,
+      title: "Căn hộ 2PN Quận 7 nội thất đầy đủ cần cho thuê nhanh",
+      propertyType: "APARTMENT" as const,
+      transactionType: "FOR_RENT" as const,
+      expectedPriceVnd: 18_000_000n,
+      areaSqm: 72,
+      province: "TP. Hồ Chí Minh",
+      district: "Quận 7",
+      ward: "Phường Tân Phú",
+      notes: "Ưu tiên khách thuê gia đình hoặc chuyên gia dài hạn.",
+      status: "ASSIGNED" as const,
+    },
+    {
+      id: "seed_consignment_03",
+      ownerId: owner2User.id,
+      assignedAgentId: agentBUser.id,
+      title: "Biệt thự song lập khu đô thị Ciputra cần đăng bán",
+      propertyType: "VILLA" as const,
+      transactionType: "FOR_SALE" as const,
+      expectedPriceVnd: 32_000_000_000n,
+      areaSqm: 220,
+      province: "Hà Nội",
+      district: "Quận Tây Hồ",
+      ward: "Phường Xuân La",
+      notes: "Đã chụp ảnh sơ bộ, nhờ môi giới hỗ trợ khảo sát định giá.",
+      status: "IN_PROGRESS" as const,
+    },
+  ];
+  for (const c of consignmentSeeds) {
+    await prisma.consignmentRequest.upsert({
+      where: { id: c.id },
+      update: {
+        status: c.status,
+        assignedAgentId: c.assignedAgentId,
+      },
+      create: c,
+    });
+  }
+
+  // ─────────────────────────────────────────────────────────────
+  // 10. Backfill Lead Scores on Seed Contact Requests (S/A/B/C mix)
+  // ─────────────────────────────────────────────────────────────
+  console.log("- Backfilling sample LeadScore values on existing contact requests...");
+  const existingRequests = await prisma.contactRequest.findMany({
+    orderBy: { createdAt: "asc" },
+    select: { id: true },
+  });
+  const scorePresets = [
+    {
+      financialReadiness: "CASH_READY" as const,
+      urgencyLevel: "WITHIN_30_DAYS" as const,
+      leadScore: 91.25,
+      leadRating: "S" as const,
+      leadScoreBreakdown: { financial: 100, urgency: 100, verification: 100, engagement: 75, clarity: 100 },
+    },
+    {
+      financialReadiness: "PRE_APPROVED_LOAN" as const,
+      urgencyLevel: "ONE_TO_THREE_MONTHS" as const,
+      leadScore: 78.25,
+      leadRating: "A" as const,
+      leadScoreBreakdown: { financial: 85, urgency: 75, verification: 100, engagement: 65, clarity: 100 },
+    },
+    {
+      financialReadiness: "EXPLORING_LOAN" as const,
+      urgencyLevel: "ONE_TO_THREE_MONTHS" as const,
+      leadScore: 60.0,
+      leadRating: "B" as const,
+      leadScoreBreakdown: { financial: 50, urgency: 75, verification: 60, engagement: 55, clarity: 75 },
+    },
+    {
+      financialReadiness: "UNKNOWN" as const,
+      urgencyLevel: "BROWSING" as const,
+      leadScore: 28.5,
+      leadRating: "C" as const,
+      leadScoreBreakdown: { financial: 20, urgency: 15, verification: 60, engagement: 25, clarity: 40 },
+    },
+  ];
+  for (let i = 0; i < existingRequests.length; i++) {
+    const preset = scorePresets[i % scorePresets.length];
+    await prisma.contactRequest.update({
+      where: { id: existingRequests[i].id },
+      data: {
+        financialReadiness: preset.financialReadiness,
+        urgencyLevel: preset.urgencyLevel,
+        leadScore: preset.leadScore,
+        leadRating: preset.leadRating,
+        leadScoreBreakdown: preset.leadScoreBreakdown,
+      },
+    });
+  }
+
   console.log("✅ Seed completed successfully and verified idempotent.");
 }
 

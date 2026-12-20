@@ -75,6 +75,51 @@ enum MlsSharePermission {
   MANAGE
 }
 
+enum BoostTier {
+  FREE
+  SILVER
+  DIAMOND
+}
+
+enum EmploymentType {
+  FULL_TIME
+  PARTNER
+}
+
+enum ContractStatus {
+  ACTIVE
+  EXPIRED
+}
+
+enum ConsignmentStatus {
+  NEW
+  ASSIGNED
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+}
+
+enum FinancialReadiness {
+  CASH_READY
+  PRE_APPROVED_LOAN
+  EXPLORING_LOAN
+  UNKNOWN
+}
+
+enum UrgencyLevel {
+  WITHIN_30_DAYS
+  ONE_TO_THREE_MONTHS
+  THREE_TO_SIX_MONTHS
+  BROWSING
+}
+
+enum LeadRating {
+  S
+  A
+  B
+  C
+}
+
 // ─────────────────────────────────────────────────────────────
 // User
 // ─────────────────────────────────────────────────────────────
@@ -100,8 +145,11 @@ model User { // Lưu toàn bộ tài khoản của hệ thống
   mlsSharesReceived MlsShare[]          @relation("MlsReceivedBy")
   savedListings     SavedListing[]
   contactRequests   ContactRequest[]    @relation("RequestBuyer")
-  assignedRequests  RequestAssignment[] @relation("AssignedAgent")
-  auditLogs         AuditLog[]
+  assignedRequests     RequestAssignment[]  @relation("AssignedAgent")
+  auditLogs            AuditLog[]
+  agentContract        AgentContract?       @relation("AgentContractUser")
+  consignmentsOwned    ConsignmentRequest[] @relation("ConsignmentOwner")
+  consignmentsAssigned ConsignmentRequest[] @relation("ConsignmentAgent")
 
   @@index([email])
   @@map("users")
@@ -132,11 +180,14 @@ model Listing { // Lưu thông tin bất động sản
   latitude      Float?
   longitude     Float?
 
-  status    ListingStatus @default(DRAFT)
-  ownerId   String
-  owner     User          @relation("ListingOwner", fields: [ownerId], references: [id])
-  createdAt DateTime      @default(now())
-  updatedAt DateTime      @updatedAt
+  status         ListingStatus @default(DRAFT)
+  boostTier      BoostTier     @default(FREE)
+  boostPriority  Int           @default(0)
+  boostExpiresAt DateTime?
+  ownerId        String
+  owner          User          @relation("ListingOwner", fields: [ownerId], references: [id])
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
 
   images          ListingImage[]
   moderationLogs  ModerationLog[]
@@ -145,6 +196,7 @@ model Listing { // Lưu thông tin bất động sản
   contactRequests ContactRequest[]
 
   @@index([status])
+  @@index([status, boostPriority, createdAt])
   @@index([province, district])
   @@index([propertyType, transactionType])
   @@map("listings")
@@ -237,12 +289,18 @@ model ContactRequest { // Lưu yêu cầu tư vấn của người mua.
   message        String?              @db.Text
   /// Explicit buyer consent to share contact info (BR-04)
   contactConsent Boolean              @default(false)
-  status         ContactRequestStatus @default(NEW)
-  createdAt      DateTime             @default(now())
-  updatedAt      DateTime             @updatedAt
+  status             ContactRequestStatus @default(NEW)
+  financialReadiness FinancialReadiness?
+  urgencyLevel       UrgencyLevel?
+  leadScore          Float                @default(0)
+  leadRating         LeadRating           @default(C)
+  leadScoreBreakdown Json?
+  createdAt          DateTime             @default(now())
+  updatedAt          DateTime             @updatedAt
 
   assignments RequestAssignment[]
 
+  @@index([leadRating, leadScore])
   @@map("contact_requests")
 }
 
@@ -290,4 +348,55 @@ model AuditLog { // Nhật ký hệ thống bất biến, ghi vết mọi hành 
   @@index([entityType, entityId])
   @@index([actorId])
   @@map("audit_logs")
+}
+
+// ─────────────────────────────────────────────────────────────
+// Agent Contract (enterprise internal agent eligibility & terms)
+// ─────────────────────────────────────────────────────────────
+
+model AgentContract {
+  id             String         @id @default(cuid())
+  agentId        String         @unique
+  agent          User           @relation("AgentContractUser", fields: [agentId], references: [id], onDelete: Cascade)
+  contractCode   String         @unique
+  employmentType EmploymentType @default(FULL_TIME)
+  baseSalaryVnd  BigInt         @default(0)
+  commissionRate Float          @default(2.0)
+  startDate      DateTime
+  endDate        DateTime?
+  status         ContractStatus @default(ACTIVE)
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+
+  @@index([status])
+  @@map("agent_contracts")
+}
+
+// ─────────────────────────────────────────────────────────────
+// Consignment Request (owner delegates listing creation/sale to an agent)
+// ─────────────────────────────────────────────────────────────
+
+model ConsignmentRequest {
+  id               String            @id @default(cuid())
+  ownerId          String
+  owner            User              @relation("ConsignmentOwner", fields: [ownerId], references: [id])
+  assignedAgentId  String?
+  assignedAgent    User?             @relation("ConsignmentAgent", fields: [assignedAgentId], references: [id])
+  title            String
+  propertyType     PropertyType
+  transactionType  TransactionType
+  expectedPriceVnd BigInt
+  areaSqm          Float
+  province         String
+  district         String
+  ward             String?
+  notes            String?           @db.Text
+  status           ConsignmentStatus @default(NEW)
+  createdAt        DateTime          @default(now())
+  updatedAt        DateTime          @updatedAt
+
+  @@index([ownerId])
+  @@index([assignedAgentId])
+  @@index([status])
+  @@map("consignment_requests")
 }
