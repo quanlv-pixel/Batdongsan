@@ -14,6 +14,7 @@ import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard.js';
 import { RolesGuard } from '../auth/guards/roles.guard.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import {
+  BoostTier,
   ListingStatus,
   PropertyType,
   RentalPeriod,
@@ -1375,6 +1376,62 @@ describe('ListingsModule Unit & HTTP Flow Tests (Phase 2C)', () => {
       });
       expect(archRes.status).toBe(ListingStatus.ARCHIVED);
       expect(listingsStore.get(approved.id).status).toBe(ListingStatus.ARCHIVED);
+    });
+  });
+
+  // ─────────────────────────────────────────────────────────────
+  // 10. POST /api/listings/:id/boost (Simulated VIP/Silver Boost)
+  // ─────────────────────────────────────────────────────────────
+  describe('10. POST /api/listings/:id/boost', () => {
+    it('allows owner to boost APPROVED listing to DIAMOND and SILVER, and rejects non-owner or DRAFT', async () => {
+      const approved = await listingsService.createListing('usr_owner_01', {
+        title: 'Căn hộ nâng cấp VIP On-Top',
+        description: 'Mô tả căn hộ hợp lệ đủ dài',
+        propertyType: PropertyType.APARTMENT,
+        transactionType: TransactionType.FOR_SALE,
+        priceVnd: '5500000000',
+        areaSqm: 90,
+        province: 'TP. Hồ Chí Minh',
+        district: 'Quận 1',
+      });
+      listingsStore.get(approved.id).status = ListingStatus.APPROVED;
+
+      const diamondRes = await listingsService.boostListing(
+        approved.id,
+        { id: 'usr_owner_01', role: Role.OWNER },
+        { tier: BoostTier.DIAMOND },
+      );
+      expect(diamondRes.boostTier).toBe(BoostTier.DIAMOND);
+      expect(diamondRes.boostPriority).toBe(2);
+      expect(diamondRes.boostExpiresAt).toBeInstanceOf(Date);
+      expect(listingsStore.get(approved.id).boostPriority).toBe(2);
+
+      await expect(
+        listingsService.boostListing(
+          approved.id,
+          { id: 'usr_other', role: Role.OWNER },
+          { tier: BoostTier.SILVER },
+        ),
+      ).rejects.toThrow(ForbiddenException);
+
+      const draft = await listingsService.createListing('usr_owner_01', {
+        title: 'Tin nháp không được đẩy VIP',
+        description: 'Mô tả tin nháp hợp lệ đủ dài',
+        propertyType: PropertyType.HOUSE,
+        transactionType: TransactionType.FOR_SALE,
+        priceVnd: '3200000000',
+        areaSqm: 60,
+        province: 'Hà Nội',
+        district: 'Đống Đa',
+      });
+
+      await expect(
+        listingsService.boostListing(
+          draft.id,
+          { id: 'usr_owner_01', role: Role.OWNER },
+          { tier: BoostTier.DIAMOND },
+        ),
+      ).rejects.toThrow(BadRequestException);
     });
   });
 });

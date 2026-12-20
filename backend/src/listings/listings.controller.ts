@@ -18,6 +18,7 @@ import { QueryListingsDto } from './dto/query-listings.dto.js';
 import { QueryMyListingsDto } from './dto/query-my-listings.dto.js';
 import { QueryAdminListingsDto } from './dto/query-admin-listings.dto.js';
 import { ModerateListingDto } from './dto/moderate-listing.dto.js';
+import { BoostListingDto } from './dto/boost-listing.dto.js';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard.js';
 import { RolesGuard } from '../auth/guards/roles.guard.js';
 import { Roles } from '../auth/decorators/roles.decorator.js';
@@ -159,6 +160,21 @@ export class ListingsController {
     @CurrentUser() user: { id: string; role: Role },
   ) {
     return this.listingsService.deleteListing(id, user);
+  }
+
+  /**
+   * POST /api/listings/:id/boost
+   * Listing owner or ADMIN; simulates activating FREE / SILVER / DIAMOND boost package on APPROVED listing.
+   */
+  @Post(':id/boost')
+  @UseGuards(JwtAuthGuard)
+  @HttpCode(HttpStatus.OK)
+  async boostListing(
+    @Param('id') id: string,
+    @CurrentUser() user: { id: string; role: Role },
+    @Body() dto: BoostListingDto,
+  ) {
+    return this.listingsService.boostListing(id, user, dto);
   }
 
   /**

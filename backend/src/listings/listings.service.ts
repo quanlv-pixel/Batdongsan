@@ -12,7 +12,9 @@ import { QueryListingsDto } from './dto/query-listings.dto.js';
 import { QueryMyListingsDto } from './dto/query-my-listings.dto.js';
 import { QueryAdminListingsDto } from './dto/query-admin-listings.dto.js';
 import { ModerateListingDto } from './dto/moderate-listing.dto.js';
+import { BoostListingDto } from './dto/boost-listing.dto.js';
 import {
+  BoostTier,
   ListingStatus,
   MlsSharePermission,
   RentalPeriod,
@@ -467,6 +469,91 @@ export class ListingsService {
   }
 
   /**
+   * POST /api/listings/:id/boost
+   * Listing owner or ADMIN; activates simulated FREE / SILVER / DIAMOND boost package on APPROVED listing.
+   */
+  async boostListing(
+    id: string,
+    user: { id: string; role: Role },
+    dto: BoostListingDto,
+  ) {
+    return this.prisma.$transaction(async (tx) => {
+      const existing = await tx.listing.findUnique({
+        where: { id },
+        select: { id: true, ownerId: true, status: true, title: true },
+      });
+
+      if (!existing) {
+        throw new NotFoundException('Listing not found');
+      }
+
+      if (existing.ownerId !== user.id && user.role !== Role.ADMIN) {
+        throw new ForbiddenException('You do not have permission to boost this listing');
+      }
+
+      if (existing.status !== ListingStatus.APPROVED) {
+        throw new BadRequestException(
+          `Only APPROVED listings can be boosted. Current status is ${existing.status}`,
+        );
+      }
+
+      const tierConfig: Record<
+        BoostTier,
+        { priority: number; durationDays: number; priceVnd: number }
+      > = {
+        [BoostTier.FREE]: { priority: 0, durationDays: 0, priceVnd: 0 },
+        [BoostTier.SILVER]: { priority: 1, durationDays: 7, priceVnd: 199_000 },
+        [BoostTier.DIAMOND]: { priority: 2, durationDays: 15, priceVnd: 499_000 },
+      };
+      const cfg = tierConfig[dto.tier];
+      const boostExpiresAt =
+        cfg.durationDays > 0
+          ? new Date(Date.now() + cfg.durationDays * 24 * 60 * 60 * 1000)
+          : null;
+
+      await tx.listing.updateMany({
+        where: {
+          id,
+          status: ListingStatus.APPROVED,
+          ...(user.role !== Role.ADMIN ? { ownerId: user.id } : {}),
+        },
+        data: {
+          boostTier: dto.tier,
+          boostPriority: cfg.priority,
+          boostExpiresAt,
+        },
+      });
+
+      if (typeof (tx as any).auditLog?.create === 'function') {
+        await (tx as any).auditLog.create({
+          data: {
+            actorId: user.id,
+            action: 'listing.boost',
+            entityType: 'Listing',
+            entityId: id,
+            meta: {
+              title: existing.title,
+              tier: dto.tier,
+              boostPriority: cfg.priority,
+              boostExpiresAt: boostExpiresAt ? boostExpiresAt.toISOString() : null,
+              simulatedPriceVnd: cfg.priceVnd,
+            },
+          },
+        });
+      }
+
+      return {
+        id,
+        boostTier: dto.tier,
+        boostPriority: cfg.priority,
+        boostExpiresAt,
+        simulatedPriceVnd: cfg.priceVnd,
+        message: 'Listing boost tier updated successfully',
+      };
+    });
+  }
+
+  /**
    * GET /api/listings
    * Public APPROVED listings only; bounded pagination; filtered; strict allowlist excluding private fields.
    */
@@ -526,9 +613,27 @@ export class ListingsService {
       ];
     }
 
-    let orderBy:
-      | { createdAt: 'desc' }
-      | Array<{ priceVnd?: 'asc' | 'desc'; areaSqm?: 'desc'; createdAt?: 'desc' }>;
+    // Lazily clear expired VIP/Silver boosts before querying public display order
+    if (typeof this.prisma.listing.updateMany === 'function') {
+      await this.prisma.listing.updateMany({
+        where: {
+          boostPriority: { gt: 0 },
+          boostExpiresAt: { lte: new Date() },
+        },
+        data: {
+          boostTier: BoostTier.FREE,
+          boostPriority: 0,
+          boostExpiresAt: null,
+        },
+      });
+    }
+
+    let orderBy: Array<{
+      boostPriority?: 'desc';
+      priceVnd?: 'asc' | 'desc';
+      areaSqm?: 'desc';
+      createdAt?: 'desc';
+    }>;
 
     switch (query.sort) {
       case 'price_asc':
@@ -542,7 +647,7 @@ export class ListingsService {
         break;
       case 'newest':
       default:
-        orderBy = { createdAt: 'desc' };
+        orderBy = [{ boostPriority: 'desc' }, { createdAt: 'desc' }];
         break;
     }
 
@@ -567,6 +672,9 @@ export class ListingsService {
           district: true,
           ward: true,
           status: true,
+          boostTier: true,
+          boostPriority: true,
+          boostExpiresAt: true,
           createdAt: true,
           updatedAt: true,
           images: {
@@ -628,6 +736,9 @@ export class ListingsService {
           latitude: true,
           longitude: true,
           status: true,
+          boostTier: true,
+          boostPriority: true,
+          boostExpiresAt: true,
           createdAt: true,
           updatedAt: true,
           images: {
@@ -684,6 +795,9 @@ export class ListingsService {
         district: true,
         ward: true,
         status: true,
+        boostTier: true,
+        boostPriority: true,
+        boostExpiresAt: true,
         createdAt: true,
         updatedAt: true,
         images: {
@@ -853,6 +967,9 @@ export class ListingsService {
           ward: true,
           streetAddress: true,
           status: true,
+          boostTier: true,
+          boostPriority: true,
+          boostExpiresAt: true,
           createdAt: true,
           updatedAt: true,
           owner: {
